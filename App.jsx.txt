@@ -1,0 +1,3508 @@
+import { useState, useEffect, useRef, useContext, createContext, useCallback, useMemo } from "react";
+import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import {
+  Search, MapPin, Bell, Heart, User, ChevronRight, ChevronDown, ChevronUp,
+  Star, Clock, Shield, Zap, AlertTriangle, CheckCircle, XCircle, Info,
+  Upload, Mic, Camera, Filter, ArrowLeft, Share2, TrendingUp, Package,
+  LogOut, Settings, Plus, X, Phone, Navigation, Truck, RefreshCw,
+  FileText, Pill, Home, Grid, MessageSquare, Eye, EyeOff, Lock, Mail,
+  Calendar, Repeat, Users, DollarSign, TrendingDown, AlertCircle, Brain,
+  Menu, Download, ArrowRight, Activity, Locate, Moon, Sun, Loader2,
+  ToggleLeft, ToggleRight, SlidersHorizontal, Building2, Stethoscope,
+  Thermometer, Droplets, Wind, CheckSquare, Route
+} from "lucide-react";
+
+// ══════════════════════════════════════════════════════════════
+// THEME & DESIGN TOKENS
+// ══════════════════════════════════════════════════════════════
+const THEME = {
+  light: {
+    navy: "#0A2342", emerald: "#059669", amber: "#D97706", red: "#DC2626",
+    indigo: "#6366F1", bg: "#F8FAF9", surface: "#FFFFFF",
+    surfaceHover: "#F1F5F3", border: "#E8EEE9", borderStrong: "#CBD5C5",
+    text: "#0A2342", textSecondary: "#4A5568", textMuted: "#94A3AB",
+    cardShadow: "0 2px 16px rgba(10,35,66,0.06)", cardShadowHover: "0 8px 32px rgba(10,35,66,0.12)",
+  },
+  dark: {
+    navy: "#E2E8F0", emerald: "#34D399", amber: "#FBB03B", red: "#F87171",
+    indigo: "#818CF8", bg: "#0D1117", surface: "#161B22",
+    surfaceHover: "#1C2330", border: "#21262D", borderStrong: "#30363D",
+    text: "#E2E8F0", textSecondary: "#8B949E", textMuted: "#484F58",
+    cardShadow: "0 2px 16px rgba(0,0,0,0.3)", cardShadowHover: "0 8px 32px rgba(0,0,0,0.5)",
+  }
+};
+
+
+// ══════════════════════════════════════════════════════════════
+// REALISTIC BENGALURU PHARMACY & MEDICINE DATA
+// ══════════════════════════════════════════════════════════════
+const MEDICINES_DATA = [
+  {
+    id:"m1", name:"Paracetamol 500mg", brand:"Calpol", generic:"Acetaminophen",
+    category:"Analgesic", mfr:"GlaxoSmithKline", price:28, mrp:35, disc:20,
+    rx:false, stock:true, rating:4.8, reviews:5241,
+    dosage:"500mg–1g every 4–6 hrs. Max 4g/day", schedule:"OTC",
+    uses:["Fever","Headache","Body pain","Toothache","Menstrual cramps"],
+    side:["Rare nausea","Allergic reaction","Liver toxicity (overdose)"],
+    interactions:["Warfarin","Alcohol","Carbamazepine","Phenytoin"],
+    contra:["Severe hepatic impairment","Known hypersensitivity"],
+    storage:"Below 25°C, away from moisture and sunlight.",
+    alternatives:["m2","m3"],
+  },
+  {
+    id:"m2", name:"Ibuprofen 400mg", brand:"Brufen", generic:"Ibuprofen",
+    category:"NSAID", mfr:"Abbott India", price:42, mrp:52, disc:19,
+    rx:false, stock:true, rating:4.6, reviews:3876,
+    dosage:"400mg every 6–8 hrs with food. Max 1200mg/day",  schedule:"OTC",
+    uses:["Pain relief","Inflammation","Fever","Arthritis","Dental pain"],
+    side:["GI upset","Heartburn","Headache","Dizziness"],
+    interactions:["Aspirin","Blood thinners","ACE inhibitors","Lithium"],
+    contra:["Peptic ulcer","Renal failure","3rd trimester pregnancy"],
+    storage:"Store at room temperature (15–30°C). Keep dry.",
+    alternatives:["m1","m5"],
+  },
+  {
+    id:"m3", name:"Amoxicillin 500mg", brand:"Amoxil", generic:"Amoxicillin",
+    category:"Antibiotic", mfr:"Cipla Ltd", price:85, mrp:98, disc:13,
+    rx:true, stock:true, rating:4.7, reviews:4120,
+    dosage:"250–500mg every 8 hrs for 5–10 days",  schedule:"Schedule H",
+    uses:["Bacterial infections","Pneumonia","UTI","Ear infections","Sinusitis"],
+    side:["Diarrhoea","Nausea","Rash","Oral thrush"],
+    interactions:["Methotrexate","Warfarin","Oral contraceptives"],
+    contra:["Penicillin allergy","Mononucleosis"],
+    storage:"Below 25°C. Refrigerate oral suspension after reconstitution.",
+    alternatives:["m6"],
+  },
+  {
+    id:"m4", name:"Metformin 500mg", brand:"Glucophage", generic:"Metformin HCl",
+    category:"Antidiabetic", mfr:"Merck India", price:45, mrp:58, disc:22,
+    rx:true, stock:false, rating:4.5, reviews:6890,
+    dosage:"500mg twice daily with meals. Titrate to 2g/day max",  schedule:"Schedule H",
+    uses:["Type 2 diabetes","Prediabetes management","PCOS"],
+    side:["GI upset","Metallic taste","Vitamin B12 deficiency","Lactic acidosis (rare)"],
+    interactions:["Alcohol","Iodinated contrast dyes","Cimetidine"],
+    contra:["Renal impairment (eGFR<30)","Hepatic disease","Alcoholism"],
+    storage:"Room temperature 20–25°C, away from light.",
+    alternatives:["m5"],
+  },
+  {
+    id:"m5", name:"Azithromycin 500mg", brand:"Zithromax", generic:"Azithromycin",
+    category:"Antibiotic", mfr:"Pfizer India", price:120, mrp:148, disc:19,
+    rx:true, stock:true, rating:4.9, reviews:7201,
+    dosage:"500mg once daily for 3–5 days",  schedule:"Schedule H",
+    uses:["Respiratory infections","Skin infections","Sexually transmitted infections","Otitis media"],
+    side:["Nausea","Abdominal pain","Diarrhoea","QT prolongation"],
+    interactions:["Antacids (Al/Mg)","Warfarin","Digoxin","Ergotamine"],
+    contra:["Macrolide allergy","Hepatic disease","Prolonged QT"],
+    storage:"Store at room temperature. Keep away from children.",
+    alternatives:["m3"],
+  },
+  {
+    id:"m6", name:"Cetirizine 10mg", brand:"Zyrtec", generic:"Cetirizine HCl",
+    category:"Antihistamine", mfr:"UCB India", price:32, mrp:40, disc:20,
+    rx:false, stock:true, rating:4.7, reviews:3456,
+    dosage:"10mg once daily. 5mg twice daily for elderly",  schedule:"OTC",
+    uses:["Allergic rhinitis","Urticaria","Hay fever","Allergic conjunctivitis"],
+    side:["Drowsiness","Dry mouth","Fatigue","Headache"],
+    interactions:["Alcohol","CNS depressants","Theophylline"],
+    contra:["Severe renal impairment","Known hypersensitivity"],
+    storage:"Store below 30°C in dry place.",
+    alternatives:["m7"],
+  },
+  {
+    id:"m7", name:"Pantoprazole 40mg", brand:"Pantodac", generic:"Pantoprazole Sodium",
+    category:"Proton Pump Inhibitor", mfr:"Zydus Cadila", price:55, mrp:68, disc:19,
+    rx:true, stock:true, rating:4.6, reviews:2890,
+    dosage:"40mg once daily before breakfast",  schedule:"Schedule H",
+    uses:["GERD","Peptic ulcer","Zollinger-Ellison syndrome","H. pylori (combination)"],
+    side:["Headache","Diarrhoea","Nausea","Flatulence"],
+    interactions:["Warfarin","Methotrexate","Clopidogrel","Atazanavir"],
+    contra:["Hypersensitivity to PPIs"],
+    storage:"Store below 25°C. Keep in original packaging.",
+    alternatives:["m8"],
+  },
+  {
+    id:"m8", name:"Atorvastatin 10mg", brand:"Lipitor", generic:"Atorvastatin Calcium",
+    category:"Statin", mfr:"Pfizer India", price:65, mrp:80, disc:19,
+    rx:true, stock:true, rating:4.8, reviews:4520,
+    dosage:"10–80mg once daily in the evening",  schedule:"Schedule H",
+    uses:["High cholesterol","Cardiovascular disease prevention","Familial hypercholesterolaemia"],
+    side:["Muscle pain","Liver enzyme elevation","Headache","GI upset"],
+    interactions:["Niacin","Fibrates","Cyclosporine","Antifungals (azole)"],
+    contra:["Active liver disease","Pregnancy","Breastfeeding"],
+    storage:"Store at room temperature 20–25°C.",
+    alternatives:[],
+  },
+];
+
+const PHARMACIES_DATA = [
+  {
+    id:"p1", name:"Apollo Pharmacy", chain:"Apollo",
+    address:"No. 15, MG Road, Shivaji Nagar, Bengaluru 560001",
+    area:"MG Road", pincode:"560001",
+    lat:12.9716, lng:77.5946,
+    rating:4.8, reviews:1892, distance:0.3,
+    open:true, open24:true, hours:"Open 24 hours",
+    delivery:true, deliveryTime:"30–45 min", deliveryFee:0,
+    license:"KA-BLR-P-2024-00123", verified:true,
+    phone:"+91 80 2345 6789", medicines:["m1","m2","m3","m5","m6","m7","m8"], discount:"Flat 20% off on first order",
+    tags:["24/7","Free Delivery","Verified"],
+  },
+  {
+    id:"p2", name:"MedPlus Health Services", chain:"MedPlus",
+    address:"Shop 4, 5th Block, Koramangala, Bengaluru 560034",
+    area:"Koramangala", pincode:"560034",
+    lat:12.9352, lng:77.6245,
+    rating:4.6, reviews:967, distance:0.8,
+    open:true, open24:false, hours:"8:00 AM – 10:00 PM",
+    delivery:true, deliveryTime:"45–60 min", deliveryFee:0,
+    license:"KA-BLR-P-2024-00456", verified:true,
+    phone:"+91 80 3456 7890", medicines:["m1","m2","m4","m6","m8"], discount:"Up to 15% off on medicines",
+    tags:["Free Delivery","Verified","Online Booking"],
+  },
+  {
+    id:"p3", name:"Wellness Forever Pharmacy", chain:"Wellness Forever",
+    address:"78, 100 Feet Road, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
+    area:"Indiranagar", pincode:"560038",
+    lat:12.9784, lng:77.6408,
+    rating:4.4, reviews:541, distance:1.2,
+    open:false, open24:false, hours:"9:00 AM – 9:00 PM",
+    delivery:false, deliveryTime:null, deliveryFee:null,
+    license:"KA-BLR-P-2024-00789", verified:true,
+    phone:"+91 80 4567 8901", medicines:["m1","m3","m5","m7"], discount:null,
+    tags:["Verified"],
+  },
+  {
+    id:"p4", name:"Fortis Pharmacy", chain:"Fortis",
+    address:"Fortis Hospital, Bannerghatta Road, Bilekahalli, Bengaluru 560076",
+    area:"Bannerghatta Road", pincode:"560076",
+    lat:12.8921, lng:77.5976,
+    rating:4.9, reviews:2340, distance:1.7,
+    open:true, open24:true, hours:"Open 24 hours",
+    delivery:true, deliveryTime:"60–90 min", deliveryFee:49,
+    license:"KA-BLR-P-2024-01012", verified:true,
+    phone:"+91 80 6621 4444", medicines:["m1","m2","m3","m4","m5","m6","m7","m8"], discount:"10% off for Fortis Health Card holders",
+    tags:["24/7","Hospital Pharmacy","Verified"],
+  },
+  {
+    id:"p5", name:"Srinivasa Medical Store", chain:"Independent",
+    address:"23, CMH Road, Indiranagar 1st Stage, Bengaluru 560038",
+    area:"Indiranagar", pincode:"560038",
+    lat:12.9760, lng:77.6410,
+    rating:4.3, reviews:342, distance:2.1,
+    open:true, open24:false, hours:"8:30 AM – 9:30 PM",
+    delivery:false, deliveryTime:null, deliveryFee:null,
+    license:"KA-BLR-P-2023-00234", verified:false,
+    phone:"+91 98765 43210", medicines:["m1","m2","m6"], discount:null,
+    tags:["Local Store"],
+  },
+];
+
+const NOTIFICATIONS_DATA = [
+  { id:1, type:"alert",  title:"Low Stock Alert",         msg:"Metformin 500mg at MedPlus Koramangala — Only 3 units left",              time:"2m ago",  read:false },
+  { id:2, type:"price",  title:"Price Drop 🎉",            msg:"Paracetamol 500mg now ₹28 at Apollo Pharmacy MG Road (was ₹35)",          time:"1h ago",  read:false },
+  { id:3, type:"refill", title:"Refill Reminder",          msg:"Your Metformin prescription is due for refill in 3 days",                 time:"3h ago",  read:true  },
+  { id:4, type:"warn",   title:"Drug Interaction Warning", msg:"Potential interaction detected between Ibuprofen and Aspirin in your cart", time:"1d ago",  read:true  },
+  { id:5, type:"info",   title:"New Pharmacy Added",       msg:"Fortis Pharmacy Bannerghatta is now on MedFind with 24/7 delivery",       time:"2d ago",  read:true  },
+];
+
+const TESTIMONIALS = [
+  { name:"Priya Venkataraman", role:"Patient, Koramangala", rating:5, text:"MedFind located Pantoprazole for my father at 2 AM during an emergency. The 24/7 pharmacy finder is an absolute lifesaver." },
+  { name:"Dr. Rajesh Menon",   role:"General Physician, Bengaluru", rating:5, text:"I recommend MedFind to every patient. The drug interaction checker is medically accurate and the prescription management is seamless." },
+  { name:"Aarti Krishnamurthy",role:"Caregiver, HSR Layout", rating:5, text:"Managing 5 different medications for my mother used to be stressful. MedFind's refill reminders and price alerts changed everything." },
+];
+
+// ══════════════════════════════════════════════════════════════
+// APP CONTEXT
+// ══════════════════════════════════════════════════════════════
+const AppCtx = createContext(null);
+
+function AppProvider({ children }) {
+  const [page, setPage]         = useState("home");
+  const [params, setParams]     = useState({});
+  const [user, setUser]         = useState(null);
+  const [dark, setDark]         = useState(false);
+  const [saved, setSaved]       = useState(["m1","m5"]);
+  const [notifs, setNotifs]     = useState(NOTIFICATIONS_DATA);
+  const [searchQ, setSearchQ]   = useState("");
+  const [location, setLocation] = useState(null); // { lat, lng, city, area, loading, error }
+  const [locLoading, setLocLoading] = useState(false);
+
+  const T = dark ? THEME.dark : THEME.light;
+
+  const go = useCallback((p, pr={}) => {
+    setPage(p); setParams(pr);
+    window.scrollTo({ top:0, behavior:"smooth" });
+  }, []);
+
+  const toggleSave = useCallback(id => {
+    setSaved(s => s.includes(id) ? s.filter(x=>x!==id) : [...s, id]);
+  }, []);
+
+  const unread = notifs.filter(n=>!n.read).length;
+  const markRead = () => setNotifs(n => n.map(x=>({...x,read:true})));
+
+  const detectLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      setLocation(l => ({...l, error:"Geolocation not supported by your browser."}));
+      return;
+    }
+    setLocLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        // Reverse geocode using OpenStreetMap Nominatim (free)
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
+            { headers: { "Accept-Language": "en" } }
+          );
+          const data = await res.json();
+          const addr = data.address || {};
+          const city = addr.city || addr.town || addr.village || "Bengaluru";
+          const area = addr.suburb || addr.neighbourhood || addr.county || "";
+          setLocation({ lat, lng, city, area, error:null });
+        } catch {
+          setLocation({ lat, lng, city:"Bengaluru", area:"", error:null });
+        }
+        setLocLoading(false);
+      },
+      (err) => {
+        const msgs = {
+          1:"Location permission denied. Please enter manually.",
+          2:"Location unavailable. Please enter manually.",
+          3:"Location request timed out. Please enter manually.",
+        };
+        setLocation({ error: msgs[err.code] || "Could not detect location." });
+        setLocLoading(false);
+      },
+      { timeout:10000, maximumAge:300000, enableHighAccuracy:true }
+    );
+  }, []);
+
+  // Pharma sorted by distance from user (or default coords)
+  const pharmaciesSorted = useMemo(() => {
+    if (!location?.lat) return PHARMACIES_DATA;
+    return [...PHARMACIES_DATA].map(ph => {
+      const dlat = ph.lat - location.lat;
+      const dlng = ph.lng - location.lng;
+      const dist = Math.sqrt(dlat*dlat + dlng*dlng) * 111;
+      const travelMin = Math.round(dist / 0.5 * 60);
+      return { ...ph, distance: Math.round(dist*10)/10, travelMin };
+    }).sort((a,b) => a.distance - b.distance);
+  }, [location]);
+
+  return (
+    <AppCtx.Provider value={{
+      page, go, params, T, dark, setDark,
+      user, setUser, saved, toggleSave,
+      notifs, unread, markRead,
+      searchQ, setSearchQ,
+      location, setLocation, detectLocation, locLoading,
+      pharmaciesSorted,
+    }}>
+      {children}
+    </AppCtx.Provider>
+  );
+}
+
+const useApp = () => useContext(AppCtx);
+
+// ══════════════════════════════════════════════════════════════
+// SHARED UI PRIMITIVES
+// ══════════════════════════════════════════════════════════════
+
+
+// Skeleton loader
+function Skeleton({ className, style }) {
+  return (
+    <div className={className} style={{
+      background:"linear-gradient(90deg,#e8eae6 25%,#f0f2ee 50%,#e8eae6 75%)",
+      backgroundSize:"200% 100%",
+      animation:"shimmer 1.5s infinite",
+      borderRadius:8,
+      ...style
+    }}/>
+  );
+}
+
+function Badge({ type="info", size="sm", children }) {
+  const s = {
+    success: { bg:"#dcfce7", color:"#166534", border:"#bbf7d0" },
+    warning: { bg:"#fef9c3", color:"#854d0e", border:"#fde68a" },
+    danger:  { bg:"#fee2e2", color:"#991b1b", border:"#fecaca" },
+    info:    { bg:"#dbeafe", color:"#1e40af", border:"#bfdbfe" },
+    neutral: { bg:"#f3f4f6", color:"#374151", border:"#e5e7eb" },
+    purple:  { bg:"#ede9fe", color:"#5b21b6", border:"#ddd6fe" },
+    emerald: { bg:"#d1fae5", color:"#065f46", border:"#a7f3d0" },
+  };
+  const t = s[type] || s.info;
+  return (
+    <span style={{
+      display:"inline-flex", alignItems:"center", gap:4,
+      padding: size==="xs" ? "1px 7px" : "2px 10px",
+      borderRadius:100, fontSize: size==="xs" ? 10 : 11, fontWeight:600,
+      background:t.bg, color:t.color, border:`1px solid ${t.border}`,
+      lineHeight:"18px"
+    }}>{children}</span>
+  );
+}
+
+function Stars({ n, size=13 }) {
+  return (
+    <span style={{ display:"flex", gap:2 }}>
+      {[1,2,3,4,5].map(i => (
+        <Star key={i} size={size}
+          style={{ fill: i<=Math.round(n) ? "#f59e0b" : "#e2e8f0",
+                   color: i<=Math.round(n) ? "#f59e0b" : "#e2e8f0" }} />
+      ))}
+    </span>
+  );
+}
+
+function Btn({ children, variant="primary", size="md", onClick, disabled, className, icon, style }) {
+  const { T } = useApp();
+  const sizes = { sm:"8px 14px", md:"10px 20px", lg:"14px 28px" };
+  const fonts = { sm:12, md:14, lg:15 };
+  const base = {
+    display:"inline-flex", alignItems:"center", gap:8,
+    padding:sizes[size], fontSize:fonts[size], fontWeight:600,
+    borderRadius:12, cursor:disabled?"not-allowed":"pointer",
+    border:"none", transition:"all 0.18s ease",
+    opacity:disabled?0.6:1,
+    ...style
+  };
+  const variants = {
+    primary:   { background:T.emerald, color:"#fff" },
+    secondary: { background:T.surface, color:T.text, border:`1px solid ${T.border}` },
+    danger:    { background:T.red, color:"#fff" },
+    ghost:     { background:"transparent", color:T.emerald },
+    navy:      { background:T.navy, color:"#fff" },
+  };
+  return (
+    <button onClick={onClick} disabled={disabled} style={{ ...base, ...variants[variant] }} className={className}>
+      {icon && icon}{children}
+    </button>
+  );
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// LOCATION WIDGET
+// ══════════════════════════════════════════════════════════════
+function LocationWidget() {
+  const { T, location, detectLocation, locLoading, setLocation } = useApp();
+  const [manual, setManual] = useState("");
+  const [showManual, setShowManual] = useState(false);
+
+  const handleManual = () => {
+    if (manual.trim()) {
+      setLocation({ city: manual.trim(), area:"", lat:null, lng:null, error:null });
+      setShowManual(false);
+    }
+  };
+
+  if (locLoading) return (
+    <div style={{ display:"flex", alignItems:"center", gap:8, color:"#94a3ab", fontSize:13 }}>
+      <Loader2 size={14} style={{ animation:"spin 1s linear infinite" }} />
+      <span>Detecting location...</span>
+    </div>
+  );
+
+  if (location?.city) return (
+    <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+      <div style={{
+        display:"flex", alignItems:"center", gap:6,
+        background:T.surface, border:`1px solid ${T.border}`,
+        borderRadius:10, padding:"6px 12px", cursor:"pointer"
+      }} onClick={detectLocation} title="Click to refresh location">
+        <MapPin size={13} style={{ color:T.emerald }} />
+        <span style={{ fontSize:13, fontWeight:600, color:T.text }}>
+          {location.area ? `${location.area}, ` : ""}{location.city}
+        </span>
+        {location.lat && (
+          <span style={{ fontSize:10, color:T.textMuted }}>
+            ({location.lat.toFixed(3)}, {location.lng.toFixed(3)})
+          </span>
+        )}
+        <RefreshCw size={11} style={{ color:T.textMuted }} />
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+      <button
+        onClick={detectLocation}
+        style={{
+          display:"flex", alignItems:"center", gap:8,
+          background:"linear-gradient(135deg,#059669,#047857)",
+          color:"#fff", border:"none", borderRadius:10,
+          padding:"8px 14px", fontSize:13, fontWeight:600,
+          cursor:"pointer", transition:"all 0.2s"
+        }}
+      >
+        <Locate size={14} />
+        Use My Current Location
+      </button>
+      {location?.error && (
+        <div style={{ fontSize:12, color:"#dc2626" }}>{location.error}</div>
+      )}
+      {(location?.error || showManual) && (
+        <div style={{ display:"flex", gap:6 }}>
+          <input
+            value={manual} onChange={e=>setManual(e.target.value)}
+            onKeyDown={e=>e.key==="Enter"&&handleManual()}
+            placeholder="Enter city or area..."
+            style={{
+              flex:1, padding:"7px 12px", fontSize:13, borderRadius:10,
+              border:`1px solid ${T.border}`, background:T.surface,
+              color:T.text, outline:"none"
+            }}
+          />
+          <button onClick={handleManual} style={{
+            padding:"7px 14px", background:T.emerald, color:"#fff",
+            border:"none", borderRadius:10, fontSize:13, fontWeight:600,
+            cursor:"pointer"
+          }}>Set</button>
+        </div>
+      )}
+      {!showManual && !location?.error && (
+        <button onClick={()=>setShowManual(true)} style={{
+          background:"none", border:"none", color:T.textMuted,
+          fontSize:12, cursor:"pointer", textDecoration:"underline", textAlign:"left"
+        }}>Enter location manually</button>
+      )}
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// SEARCH BAR
+// ══════════════════════════════════════════════════════════════
+function SearchBar({ large, placeholder="Search medicines, symptoms, brands..." }) {
+  const { T, go, setSearchQ } = useApp();
+  const [q, setQ] = useState("");
+  const [sug, setSug] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (q.length < 2) { setSug([]); return; }
+    const lower = q.toLowerCase();
+    const results = MEDICINES_DATA.filter(m =>
+      m.name.toLowerCase().includes(lower) ||
+      m.brand.toLowerCase().includes(lower) ||
+      m.generic.toLowerCase().includes(lower) ||
+      m.category.toLowerCase().includes(lower)
+    ).slice(0, 6);
+    setSug(results);
+  }, [q]);
+
+  const doSearch = (val) => {
+    const query = val || q;
+    if (!query.trim()) return;
+    setSearchQ(query);
+    go("search", { query });
+    setOpen(false);
+  };
+
+  function highlight(text, term) {
+    if (!term || term.length < 2) return text;
+    const idx = text.toLowerCase().indexOf(term.toLowerCase());
+    if (idx < 0) return text;
+    return (
+      <>
+        {text.slice(0, idx)}
+        <mark style={{ background:"#d1fae5", color:"#065f46", borderRadius:2 }}>
+          {text.slice(idx, idx+term.length)}
+        </mark>
+        {text.slice(idx+term.length)}
+      </>
+    );
+  }
+
+  return (
+    <div style={{ position:"relative", width:"100%" }}>
+      <div style={{
+        display:"flex", alignItems:"center", gap:10,
+        background:"#fff", borderRadius:16,
+        border:`2px solid ${focused ? "#059669" : "#e2e8e4"}`,
+        boxShadow: focused ? "0 0 0 4px rgba(5,150,105,0.1)" : "0 2px 12px rgba(10,35,66,0.06)",
+        transition:"all 0.2s ease",
+        padding: large ? "14px 20px" : "10px 16px",
+      }}>
+        <Search size={large?22:18} style={{ color: focused?"#059669":"#94a3ab", flexShrink:0, transition:"color 0.2s" }} />
+        <input
+          value={q}
+          onChange={e => { setQ(e.target.value); setOpen(true); }}
+          onFocus={() => { setFocused(true); setOpen(true); }}
+          onBlur={() => setTimeout(() => { setFocused(false); setOpen(false); }, 180)}
+          onKeyDown={e => e.key === "Enter" && doSearch()}
+          placeholder={placeholder}
+          aria-label="Search medicines"
+          style={{
+            flex:1, background:"transparent", border:"none", outline:"none",
+            fontSize: large ? 16 : 14, color:"#0a2342",
+            fontFamily:"inherit", fontWeight:500,
+          }}
+        />
+        <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+          <button
+            aria-label="Voice search"
+            style={{ background:"#f0f4f2", border:"none", borderRadius:8,
+              padding:"6px", cursor:"pointer", display:"flex", alignItems:"center" }}>
+            <Mic size={15} style={{ color:"#94a3ab" }} />
+          </button>
+          <button
+            aria-label="Scan barcode"
+            style={{ background:"#f0f4f2", border:"none", borderRadius:8,
+              padding:"6px", cursor:"pointer", display:"flex", alignItems:"center" }}>
+            <Camera size={15} style={{ color:"#94a3ab" }} />
+          </button>
+          <button
+            onClick={() => doSearch()}
+            style={{
+              background:"linear-gradient(135deg,#059669,#047857)",
+              color:"#fff", border:"none", borderRadius:10,
+              padding: large ? "10px 22px" : "7px 16px",
+              fontSize: large ? 14 : 12, fontWeight:700,
+              cursor:"pointer", whiteSpace:"nowrap"
+            }}
+          >
+            {large ? "Find Medicine" : "Search"}
+          </button>
+        </div>
+      </div>
+
+      {/* Suggestions dropdown */}
+      <AnimatePresence>
+        {open && sug.length > 0 && (
+          <motion.div
+            initial={{ opacity:0, y:-8, scaleY:0.95 }}
+            animate={{ opacity:1, y:0, scaleY:1 }}
+            exit={{ opacity:0, y:-8, scaleY:0.95 }}
+            style={{
+              position:"absolute", top:"calc(100% + 8px)", left:0, right:0,
+              background:"#fff", borderRadius:16, border:"1px solid #e2e8e4",
+              boxShadow:"0 20px 60px rgba(10,35,66,0.15)", zIndex:1000,
+              overflow:"hidden", transformOrigin:"top"
+            }}
+          >
+            <div style={{ padding:"6px" }}>
+              {sug.map((s, i) => (
+                <button
+                  key={s.id}
+                  onMouseDown={() => doSearch(s.name)}
+                  style={{
+                    width:"100%", display:"flex", alignItems:"center", gap:12,
+                    padding:"10px 12px", borderRadius:10,
+                    border:"none", background:"transparent",
+                    cursor:"pointer", textAlign:"left",
+                    transition:"background 0.15s"
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background="#f0fdf4"}
+                  onMouseLeave={e => e.currentTarget.style.background="transparent"}
+                >
+                  
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ fontSize:14, fontWeight:600, color:"#0a2342", lineHeight:1.3 }}>
+                      {highlight(s.name, q)}
+                    </div>
+                    <div style={{ fontSize:12, color:"#94a3ab" }}>{s.brand} · {s.category}</div>
+                  </div>
+                  <div style={{ textAlign:"right", flexShrink:0 }}>
+                    <div style={{ fontSize:14, fontWeight:700, color:"#059669" }}>₹{s.price}</div>
+                    <div style={{ fontSize:10, color:"#94a3ab", textDecoration:"line-through" }}>₹{s.mrp}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+            <div style={{ borderTop:"1px solid #f0f4f2", padding:"10px 16px" }}>
+              <button onMouseDown={()=>doSearch()} style={{
+                width:"100%", textAlign:"center", fontSize:13, fontWeight:600,
+                color:"#059669", background:"none", border:"none", cursor:"pointer"
+              }}>
+                View all results for "{q}" →
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// MEDICINE CARD
+// ══════════════════════════════════════════════════════════════
+function MedCard({ m, compact }) {
+  const { T, go, toggleSave, saved } = useApp();
+  const isSaved = saved.includes(m.id);
+
+  return (
+    <motion.div
+      whileHover={{ y:-4, boxShadow:"0 16px 40px rgba(10,35,66,0.12)" }}
+      transition={{ type:"spring", stiffness:400, damping:25 }}
+      onClick={() => go("medicine", { id:m.id })}
+      role="article"
+      aria-label={m.name}
+      style={{
+        background:T.surface, borderRadius:18,
+        border:`1px solid ${T.border}`,
+        overflow:"hidden", cursor:"pointer",
+        boxShadow:T.cardShadow,
+        transition:"box-shadow 0.2s"
+      }}
+    >
+      <div style={{ position:"relative" }}>
+        {/* Medicine icon placeholder */}
+        <div style={{
+          height: compact ? 100 : 160,
+          background: `linear-gradient(135deg, ${T.bg} 0%, #c8ddd4 100%)`,
+          display:"flex", alignItems:"center", justifyContent:"center",
+          flexDirection:"column", gap:6
+        }}>
+          <div style={{ width:48, height:48, borderRadius:14,
+            background:"rgba(5,150,105,0.12)",
+            display:"flex", alignItems:"center", justifyContent:"center" }}>
+            <Pill size={compact?20:26} style={{ color:"#059669" }} />
+          </div>
+          <span style={{ fontSize:10, fontWeight:600, color:"#94a3ab", letterSpacing:"0.05em", textTransform:"uppercase" }}>
+            {m.category}
+          </span>
+        </div>
+
+        {/* Discount badge */}
+        {m.disc > 0 && (
+          <div style={{
+            position:"absolute", top:10, left:10,
+            background:"#059669", color:"#fff",
+            borderRadius:8, padding:"3px 8px",
+            fontSize:11, fontWeight:700
+          }}>
+            {m.disc}% OFF
+          </div>
+        )}
+        {/* Rx badge */}
+        {m.rx && (
+          <div style={{
+            position:"absolute", top:10, left: m.disc>0 ? 58 : 10,
+            background:"#854d0e", color:"#fef9c3",
+            borderRadius:8, padding:"3px 8px",
+            fontSize:10, fontWeight:700
+          }}>Rx</div>
+        )}
+        {/* Out of stock */}
+        {!m.stock && (
+          <div style={{
+            position:"absolute", inset:0,
+            background:"rgba(255,255,255,0.7)",
+            display:"flex", alignItems:"center", justifyContent:"center"
+          }}>
+            <span style={{ fontSize:12, fontWeight:700, color:"#dc2626",
+              background:"#fee2e2", padding:"4px 12px", borderRadius:8 }}>
+              Out of Stock
+            </span>
+          </div>
+        )}
+        {/* Save button */}
+        <button
+          onClick={e => { e.stopPropagation(); toggleSave(m.id); }}
+          aria-label={isSaved?"Remove from saved":"Save medicine"}
+          style={{
+            position:"absolute", top:10, right:10,
+            width:32, height:32, borderRadius:"50%",
+            background: isSaved ? "#fee2e2" : "rgba(255,255,255,0.9)",
+            border:"none", cursor:"pointer",
+            display:"flex", alignItems:"center", justifyContent:"center",
+            boxShadow:"0 2px 8px rgba(0,0,0,0.1)",
+            transition:"all 0.2s"
+          }}
+        >
+          <Heart size={15} style={{ fill: isSaved?"#dc2626":"none", color: isSaved?"#dc2626":"#94a3ab" }} />
+        </button>
+      </div>
+
+      <div style={{ padding:compact?"12px":"16px" }}>
+        <div style={{ fontSize:11, fontWeight:600, color:T.emerald, marginBottom:3 }}>
+          {m.category}
+        </div>
+        <h3 style={{ fontSize:compact?13:15, fontWeight:700, color:T.text,
+          margin:"0 0 2px", lineHeight:1.3 }}>
+          {m.name}
+        </h3>
+        <p style={{ fontSize:11, color:T.textMuted, marginBottom:compact?8:12 }}>
+          {m.brand} · {m.generic}
+        </p>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+          <div>
+            <span style={{ fontSize:compact?15:18, fontWeight:800, color:T.text }}>₹{m.price}</span>
+            <span style={{ fontSize:12, color:T.textMuted, textDecoration:"line-through", marginLeft:6 }}>₹{m.mrp}</span>
+          </div>
+          <div style={{ display:"flex", alignItems:"center", gap:4 }}>
+            <Star size={12} style={{ fill:"#f59e0b", color:"#f59e0b" }} />
+            <span style={{ fontSize:12, fontWeight:600, color:T.textSecondary }}>{m.rating}</span>
+            <span style={{ fontSize:11, color:T.textMuted }}>({(m.reviews/1000).toFixed(1)}k)</span>
+          </div>
+        </div>
+        {!compact && (
+          <button
+            onClick={e => { e.stopPropagation(); }}
+            style={{
+              marginTop:12, width:"100%",
+              background: m.stock ? "linear-gradient(135deg,#059669,#047857)" : "#e5e7eb",
+              color: m.stock ? "#fff" : "#9ca3af",
+              border:"none", borderRadius:10, padding:"9px",
+              fontSize:13, fontWeight:600, cursor: m.stock?"pointer":"not-allowed"
+            }}
+          >
+            {m.stock ? "Add to Cart" : "Notify Me"}
+          </button>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PHARMACY CARD
+// ══════════════════════════════════════════════════════════════
+function PharmCard({ ph, compact }) {
+  const { T, go } = useApp();
+  return (
+    <motion.div
+      whileHover={{ y:-3, boxShadow:"0 16px 40px rgba(10,35,66,0.12)" }}
+      transition={{ type:"spring", stiffness:400, damping:25 }}
+      onClick={() => go("pharmacy", { id:ph.id })}
+      role="article"
+      aria-label={ph.name}
+      style={{
+        background:T.surface, borderRadius:18,
+        border:`1px solid ${T.border}`,
+        overflow:"hidden", cursor:"pointer",
+        boxShadow:T.cardShadow
+      }}
+    >
+      <div style={{ position:"relative" }}>
+        {/* Pharmacy placeholder */}
+        <div style={{
+          height: compact ? 100 : 140,
+          background:"linear-gradient(135deg,#0a2342 0%,#1a4a7a 100%)",
+          display:"flex", alignItems:"center", justifyContent:"center",
+          flexDirection:"column", gap:6
+        }}>
+          <div style={{ width:40,height:40,borderRadius:12,
+            background:"rgba(255,255,255,0.12)",
+            display:"flex",alignItems:"center",justifyContent:"center" }}>
+            <Building2 size={compact?16:22} style={{ color:"rgba(255,255,255,0.8)" }} />
+          </div>
+          <span style={{ fontSize:11,fontWeight:700,color:"rgba(255,255,255,0.7)" }}>
+            {ph.chain || ph.name.split(" ")[0]}
+          </span>
+        </div>
+
+        <div style={{ position:"absolute", top:10, left:10, display:"flex", gap:6, flexWrap:"wrap" }}>
+          <span style={{
+            background: ph.open ? "#059669" : "#6b7280",
+            color:"#fff", borderRadius:8, padding:"3px 9px",
+            fontSize:11, fontWeight:700
+          }}>{ph.open ? (ph.open24?"24/7 Open":"Open") : "Closed"}</span>
+          {ph.verified && (
+            <span style={{
+              background:"#1e40af", color:"#fff",
+              borderRadius:8, padding:"3px 9px",
+              fontSize:10, fontWeight:700,
+              display:"flex", alignItems:"center", gap:4
+            }}>
+              <CheckCircle size={10} />Verified
+            </span>
+          )}
+        </div>
+        {ph.delivery && (
+          <div style={{
+            position:"absolute", top:10, right:10,
+            background:"rgba(255,255,255,0.95)", borderRadius:8,
+            padding:"3px 9px", display:"flex", alignItems:"center", gap:5,
+            boxShadow:"0 2px 8px rgba(0,0,0,0.12)"
+          }}>
+            <Truck size={11} style={{ color:"#059669" }} />
+            <span style={{ fontSize:11, fontWeight:600, color:"#0a2342" }}>
+              {ph.deliveryTime}
+            </span>
+          </div>
+        )}
+      </div>
+      <div style={{ padding:compact?"12px":"16px" }}>
+        <h3 style={{ fontSize:compact?13:15, fontWeight:700, color:T.text, margin:"0 0 4px" }}>
+          {ph.name}
+        </h3>
+        <div style={{ display:"flex", alignItems:"flex-start", gap:5, marginBottom:8 }}>
+          <MapPin size={12} style={{ color:T.textMuted, flexShrink:0, marginTop:2 }} />
+          <p style={{ fontSize:12, color:T.textMuted, margin:0, lineHeight:1.4 }}>
+            {ph.address}
+          </p>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+            <Stars n={ph.rating} size={12} />
+            <span style={{ fontSize:12, fontWeight:600, color:T.textSecondary }}>{ph.rating}</span>
+            <span style={{ fontSize:11, color:T.textMuted }}>({ph.reviews})</span>
+          </div>
+          <div style={{ textAlign:"right" }}>
+            <div style={{ fontSize:12, fontWeight:700, color:T.emerald }}>{ph.distance} km</div>
+            {ph.travelMin && (
+              <div style={{ fontSize:10, color:T.textMuted }}>{ph.travelMin} min away</div>
+            )}
+          </div>
+        </div>
+        {ph.discount && !compact && (
+          <div style={{
+            marginTop:10, padding:"6px 10px",
+            background:"#d1fae5", borderRadius:8,
+            fontSize:11, fontWeight:600, color:"#065f46"
+          }}>
+            🎁 {ph.discount}
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// INTERACTIVE MAP COMPONENT
+// ══════════════════════════════════════════════════════════════
+function InteractiveMap({ pharmacies, userLoc, height="360px", onPharmacyClick }) {
+  const mapRef = useRef(null);
+  const mapInst = useRef(null);
+  const markersRef = useRef([]);
+  const { go } = useApp();
+
+  useEffect(() => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+    document.head.appendChild(link);
+
+    const script = document.createElement("script");
+    script.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+    script.onload = initMap;
+    document.head.appendChild(script);
+
+    function initMap() {
+      if (!mapRef.current || mapInst.current) return;
+      const L = window.L;
+      const centerLat = userLoc?.lat || 12.9716;
+      const centerLng = userLoc?.lng || 77.5946;
+
+      const map = L.map(mapRef.current, {
+        center: [centerLat, centerLng], zoom: 14,
+        zoomControl: true, scrollWheelZoom: false,
+      });
+      mapInst.current = map;
+
+      // Clean tile layer - CartoDB light
+      L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+        { attribution:"© OpenStreetMap, © CartoDB", maxZoom:19 }
+      ).addTo(map);
+
+      // User location marker
+      const userHtml = `<div style="
+        width:16px;height:16px;
+        background:#6366F1;border:3px solid white;
+        border-radius:50%;
+        box-shadow:0 0 0 4px rgba(99,102,241,0.25),0 2px 8px rgba(0,0,0,0.2)">
+      </div>`;
+      L.marker([centerLat, centerLng], {
+        icon: L.divIcon({ html:userHtml, className:"", iconSize:[16,16], iconAnchor:[8,8] })
+      }).addTo(map).bindPopup("<b>📍 Your Location</b>");
+
+      // Search radius
+      L.circle([centerLat, centerLng], {
+        radius:2000, fillColor:"#6366F1", fillOpacity:0.04,
+        color:"#6366F1", weight:1.5, dashArray:"5,5"
+      }).addTo(map);
+
+      // Pharmacy markers
+      (pharmacies || PHARMACIES_DATA).forEach(ph => {
+        const openColor = ph.open ? "#059669" : "#6b7280";
+        const phHtml = `<div style="
+          background:${openColor};color:white;
+          padding:4px 9px;border-radius:10px;
+          font-size:11px;font-weight:700;
+          box-shadow:0 3px 10px rgba(0,0,0,0.25);
+          white-space:nowrap;cursor:pointer;
+          border:2px solid white;
+        ">${ph.name.split(" ")[0]}</div>`;
+
+        const marker = L.marker([ph.lat, ph.lng], {
+          icon: L.divIcon({ html:phHtml, className:"", iconAnchor:[0,0] })
+        }).addTo(map);
+
+        marker.bindPopup(`
+          <div style="font-family:sans-serif;min-width:200px;padding:4px">
+            <div style="font-weight:700;font-size:14px;margin-bottom:4px">${ph.name}</div>
+            <div style="font-size:12px;color:#666;margin-bottom:6px">${ph.address}</div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+              <span style="font-size:12px;background:${openColor};color:white;padding:2px 8px;border-radius:6px">
+                ${ph.open?"Open":"Closed"}
+              </span>
+              <span style="font-size:12px;color:#059669;font-weight:600">${ph.distance} km</span>
+            </div>
+            <button onclick="window.dispatchEvent(new CustomEvent('pharmClick',{detail:'${ph.id}'}))"
+              style="width:100%;background:#059669;color:white;border:none;
+              border-radius:8px;padding:7px;font-size:12px;font-weight:600;cursor:pointer">
+              View Pharmacy →
+            </button>
+          </div>
+        `);
+
+        markersRef.current.push(marker);
+      });
+    }
+
+    // Listen for popup button clicks
+    const handler = (e) => {
+      const id = e.detail;
+      if (id) go("pharmacy", { id });
+    };
+    window.addEventListener("pharmClick", handler);
+
+    return () => {
+      window.removeEventListener("pharmClick", handler);
+      if (mapInst.current) { mapInst.current.remove(); mapInst.current = null; }
+    };
+  }, []);
+
+  // Update user location marker if location changes
+  useEffect(() => {
+    if (!mapInst.current || !userLoc?.lat) return;
+    mapInst.current.setView([userLoc.lat, userLoc.lng], 14);
+  }, [userLoc]);
+
+  return (
+    <div style={{ position:"relative", borderRadius:16, overflow:"hidden",
+      border:"1px solid #e2e8e4", height }}>
+      <div ref={mapRef} style={{ height:"100%", width:"100%" }} />
+      {/* Map overlay controls */}
+      <div style={{
+        position:"absolute", bottom:16, right:16,
+        display:"flex", flexDirection:"column", gap:8, zIndex:500
+      }}>
+        <button style={{
+          background:"#fff", borderRadius:10, padding:"8px 14px",
+          border:"1px solid #e2e8e4",
+          boxShadow:"0 2px 10px rgba(0,0,0,0.1)",
+          fontSize:12, fontWeight:600, color:"#0a2342",
+          display:"flex", alignItems:"center", gap:6, cursor:"pointer"
+        }}>
+          <Route size={13} style={{ color:"#059669" }} />
+          Get Directions
+        </button>
+      </div>
+      {/* Legend */}
+      <div style={{
+        position:"absolute", bottom:16, left:16, zIndex:500,
+        background:"rgba(255,255,255,0.95)", borderRadius:10,
+        padding:"8px 12px", boxShadow:"0 2px 10px rgba(0,0,0,0.1)",
+        fontSize:11
+      }}>
+        <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:4 }}>
+          <div style={{ width:10,height:10,background:"#6366F1",borderRadius:"50%" }}/>
+          <span>Your Location</span>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:4 }}>
+          <div style={{ width:10,height:10,background:"#059669",borderRadius:2 }}/>
+          <span>Open Pharmacy</span>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+          <div style={{ width:10,height:10,background:"#6b7280",borderRadius:2 }}/>
+          <span>Closed Pharmacy</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// NAVBAR
+// ══════════════════════════════════════════════════════════════
+function Navbar() {
+  const { T, go, page, unread, user, dark, setDark } = useApp();
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", h);
+    return () => window.removeEventListener("scroll", h);
+  }, []);
+
+  const navLinks = [
+    { l:"Home", p:"home" }, { l:"Medicines", p:"search" },
+    { l:"Pharmacies", p:"search" }, { l:"Emergency", p:"emergency" },
+  ];
+
+  const navBg = scrolled
+    ? (dark ? "rgba(22,27,34,0.97)" : "rgba(255,255,255,0.97)")
+    : "transparent";
+
+  return (
+    <motion.nav
+      initial={{ y:-80 }} animate={{ y:0 }}
+      transition={{ type:"spring", stiffness:300, damping:30 }}
+      style={{
+        position:"fixed", top:0, left:0, right:0, zIndex:999,
+        background: navBg,
+        backdropFilter: scrolled ? "blur(16px)" : "none",
+        borderBottom: scrolled ? `1px solid ${T.border}` : "none",
+        transition:"all 0.3s ease"
+      }}
+    >
+      <div style={{
+        maxWidth:1200, margin:"0 auto",
+        padding:"0 24px", display:"flex",
+        alignItems:"center", justifyContent:"space-between", height:64
+      }}>
+        {/* Logo */}
+        <button onClick={() => go("home")} aria-label="MedFind Home" style={{
+          display:"flex", alignItems:"center", gap:10,
+          background:"none", border:"none", cursor:"pointer"
+        }}>
+          <div style={{
+            width:36, height:36, borderRadius:10,
+            background:"linear-gradient(135deg,#059669,#0a2342)",
+            display:"flex", alignItems:"center", justifyContent:"center"
+          }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L12 22M2 12L22 12" stroke="white" strokeWidth="3" strokeLinecap="round"/>
+              <circle cx="12" cy="12" r="9" stroke="white" strokeWidth="2"/>
+            </svg>
+          </div>
+          <span style={{ fontSize:20, fontWeight:800, color: scrolled ? T.text : "#fff",
+            letterSpacing:"-0.5px" }}>
+            Med<span style={{ color:T.emerald }}>Find</span>
+          </span>
+        </button>
+
+        {/* Desktop nav */}
+        <div style={{ display:"flex", alignItems:"center", gap:4 }} className="hidden-mobile">
+          {navLinks.map(({ l, p }) => (
+            <button key={l} onClick={() => go(p)} style={{
+              padding:"8px 14px", borderRadius:10, fontSize:14, fontWeight:500,
+              color: scrolled ? T.textSecondary : "rgba(255,255,255,0.85)",
+              background: page===p && scrolled ? T.surfaceHover : "transparent",
+              border:"none", cursor:"pointer", transition:"all 0.15s"
+            }}>{l}</button>
+          ))}
+        </div>
+
+        {/* Right actions */}
+        <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+          {/* Dark mode toggle */}
+          <button
+            onClick={() => setDark(d => !d)}
+            aria-label="Toggle dark mode"
+            style={{
+              padding:"8px", borderRadius:10,
+              background: scrolled ? T.surfaceHover : "rgba(255,255,255,0.1)",
+              border:"none", cursor:"pointer",
+              display:"flex", alignItems:"center"
+            }}
+          >
+            {dark ? <Sun size={18} style={{ color:"#fbbf24" }} /> : <Moon size={18} style={{ color: scrolled ? T.textSecondary : "rgba(255,255,255,0.8)" }} />}
+          </button>
+
+          {/* Notifications */}
+          <button onClick={() => go("notifications")} aria-label={`Notifications (${unread} unread)`}
+            style={{ position:"relative", padding:"8px", borderRadius:10,
+              background: scrolled ? T.surfaceHover : "rgba(255,255,255,0.1)",
+              border:"none", cursor:"pointer", display:"flex", alignItems:"center" }}>
+            <Bell size={18} style={{ color: scrolled ? T.textSecondary : "rgba(255,255,255,0.8)" }} />
+            {unread > 0 && (
+              <span style={{
+                position:"absolute", top:4, right:4,
+                width:16, height:16, borderRadius:"50%",
+                background:"#dc2626", color:"#fff",
+                fontSize:9, fontWeight:700,
+                display:"flex", alignItems:"center", justifyContent:"center"
+              }}>{unread}</span>
+            )}
+          </button>
+
+          {/* User / Login */}
+          {user ? (
+            <button onClick={() => go("dashboard-patient")} style={{
+              display:"flex", alignItems:"center", gap:8,
+              padding:"6px 14px", borderRadius:12,
+              background: scrolled ? T.surfaceHover : "rgba(255,255,255,0.15)",
+              border:`1px solid ${scrolled ? T.border : "rgba(255,255,255,0.2)"}`,
+              cursor:"pointer"
+            }}>
+              <div style={{
+                width:28, height:28, borderRadius:"50%",
+                background:T.emerald, display:"flex", alignItems:"center",
+                justifyContent:"center", color:"#fff", fontSize:12, fontWeight:700
+              }}>{user.name?.[0]||"U"}</div>
+              <span style={{ fontSize:13, fontWeight:600,
+                color: scrolled ? T.text : "#fff" }} className="hidden-mobile">
+                {user.name}
+              </span>
+            </button>
+          ) : (
+            <div style={{ display:"flex", gap:8 }}>
+              <button onClick={() => go("login")} style={{
+                padding:"8px 16px", borderRadius:10, fontSize:13, fontWeight:600,
+                color: scrolled ? T.textSecondary : "rgba(255,255,255,0.85)",
+                background:"transparent", border:"none", cursor:"pointer"
+              }} className="hidden-mobile">Login</button>
+              <button onClick={() => go("register")} style={{
+                padding:"8px 18px", borderRadius:10, fontSize:13, fontWeight:700,
+                color:"#fff",
+                background: scrolled ? "linear-gradient(135deg,#059669,#047857)" : "rgba(255,255,255,0.2)",
+                border: scrolled ? "none" : "1px solid rgba(255,255,255,0.3)",
+                cursor:"pointer"
+              }}>Sign Up</button>
+            </div>
+          )}
+
+          {/* Mobile hamburger */}
+          <button onClick={() => setMenuOpen(o=>!o)}
+            aria-label="Toggle menu"
+            style={{ padding:"8px", borderRadius:10,
+              background: scrolled ? T.surfaceHover : "rgba(255,255,255,0.1)",
+              border:"none", cursor:"pointer", display:"none" }}
+            className="show-mobile">
+            {menuOpen ? <X size={20} style={{color:scrolled?T.text:"#fff"}}/> : <Menu size={20} style={{color:scrolled?T.text:"#fff"}}/>}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile menu */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity:0, height:0 }}
+            animate={{ opacity:1, height:"auto" }}
+            exit={{ opacity:0, height:0 }}
+            style={{
+              background:T.surface, borderTop:`1px solid ${T.border}`,
+              padding:"8px 16px 16px"
+            }}
+          >
+            {navLinks.map(({ l, p }) => (
+              <button key={l} onClick={() => { go(p); setMenuOpen(false); }} style={{
+                display:"block", width:"100%", textAlign:"left",
+                padding:"12px 8px", fontSize:15, fontWeight:500,
+                color:T.textSecondary, background:"none",
+                border:"none", borderBottom:`1px solid ${T.border}`,
+                cursor:"pointer"
+              }}>{l}</button>
+            ))}
+            <div style={{ display:"flex", gap:8, marginTop:12 }}>
+              <button onClick={()=>{go("login");setMenuOpen(false);}} style={{
+                flex:1, padding:"10px", border:`1px solid ${T.border}`,
+                borderRadius:10, fontSize:14, fontWeight:600, color:T.text,
+                background:T.surface, cursor:"pointer"
+              }}>Login</button>
+              <button onClick={()=>{go("register");setMenuOpen(false);}} style={{
+                flex:1, padding:"10px",
+                background:"linear-gradient(135deg,#059669,#047857)",
+                color:"#fff", border:"none", borderRadius:10,
+                fontSize:14, fontWeight:600, cursor:"pointer"
+              }}>Sign Up</button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.nav>
+  );
+}
+
+// Bottom Nav (mobile)
+function BottomNav() {
+  const { T, go, page, unread } = useApp();
+  const items = [
+    { icon:Home, l:"Home", p:"home" },
+    { icon:Search, l:"Search", p:"search" },
+    { icon:Heart, l:"Saved", p:"saved" },
+    { icon:User, l:"Profile", p:"profile" },
+  ];
+  return (
+    <div style={{
+      position:"fixed", bottom:0, left:0, right:0, zIndex:998,
+      background:T.surface, borderTop:`1px solid ${T.border}`,
+      display:"flex", paddingBottom:"env(safe-area-inset-bottom,0)"
+    }} className="show-mobile">
+      {items.map(({ icon:Ic, l, p }) => (
+        <button key={p} onClick={() => go(p)}
+          aria-label={l}
+          style={{
+            flex:1, display:"flex", flexDirection:"column",
+            alignItems:"center", gap:2, padding:"10px 0",
+            background:"none", border:"none", cursor:"pointer",
+            color: page===p ? T.emerald : T.textMuted,
+            transition:"color 0.15s"
+          }}>
+          <Ic size={20} />
+          <span style={{ fontSize:10, fontWeight:600 }}>{l}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// FOOTER
+// ══════════════════════════════════════════════════════════════
+function Footer() {
+  const { T } = useApp();
+  return (
+    <footer style={{ background:T.navy, marginTop:64 }}>
+      <div style={{ maxWidth:1200, margin:"0 auto", padding:"64px 24px 32px" }}>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))", gap:40 }}>
+          <div>
+            <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:16 }}>
+              <div style={{ width:32,height:32,borderRadius:8,background:"#059669",
+                display:"flex",alignItems:"center",justifyContent:"center" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2L12 22M2 12L22 12" stroke="white" strokeWidth="3" strokeLinecap="round"/>
+                  <circle cx="12" cy="12" r="9" stroke="white" strokeWidth="2"/>
+                </svg>
+              </div>
+              <span style={{ fontSize:20, fontWeight:800, color:"#fff" }}>MedFind</span>
+            </div>
+            <p style={{ fontSize:13, color:"rgba(255,255,255,0.5)", lineHeight:1.7, maxWidth:220 }}>
+              India's most trusted medicine availability and pharmacy discovery platform.
+            </p>
+            <div style={{ display:"flex", gap:8, marginTop:16 }}>
+              {["App Store","Play Store"].map(s => (
+                <button key={s} style={{
+                  padding:"6px 12px", borderRadius:8, fontSize:11,
+                  border:"1px solid rgba(255,255,255,0.2)", color:"rgba(255,255,255,0.6)",
+                  background:"transparent", cursor:"pointer"
+                }}>{s}</button>
+              ))}
+            </div>
+          </div>
+          {[
+            { t:"Platform", ls:["Search Medicines","Find Pharmacies","Drug Interactions","Prescription Upload","Emergency Finder"] },
+            { t:"Company",  ls:["About Us","Careers","Press","Blog","Contact"] },
+            { t:"Legal",    ls:["Privacy Policy","Terms of Service","DPDP Compliance","Cookie Policy"] },
+          ].map(({ t, ls }) => (
+            <div key={t}>
+              <h4 style={{ fontSize:13, fontWeight:700, color:"#fff", marginBottom:16 }}>{t}</h4>
+              <ul style={{ listStyle:"none", padding:0, margin:0 }}>
+                {ls.map(l => (
+                  <li key={l} style={{ marginBottom:10 }}>
+                    <button style={{ background:"none", border:"none",
+                      color:"rgba(255,255,255,0.5)", fontSize:13, cursor:"pointer" }}>{l}</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ borderTop:"1px solid rgba(255,255,255,0.1)", marginTop:48, paddingTop:24,
+          display:"flex", flexWrap:"wrap", justifyContent:"space-between", alignItems:"center", gap:12 }}>
+          <p style={{ fontSize:12, color:"rgba(255,255,255,0.4)" }}>
+            © 2024 MedFind Technologies Pvt. Ltd. All rights reserved.
+          </p>
+          <div style={{ display:"flex", gap:16, flexWrap:"wrap" }}>
+            {[["Shield","DPDP Compliant"],["CheckCircle","CDSCO Registered"],["Lock","256-bit SSL"]].map(([ic,t]) => (
+              <span key={t} style={{ fontSize:11, color:"rgba(255,255,255,0.4)", display:"flex", alignItems:"center", gap:5 }}>
+                <CheckCircle size={11} style={{ color:"#059669" }} />{t}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ marginTop:16, padding:"12px 16px", borderRadius:10,
+          background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)" }}>
+          <p style={{ fontSize:11, color:"rgba(255,255,255,0.35)", textAlign:"center", margin:0, lineHeight:1.6 }}>
+            <strong style={{ color:"rgba(255,255,255,0.5)" }}>Medical Disclaimer:</strong> MedFind provides information for educational purposes only and does not constitute medical advice. Always consult a qualified healthcare professional before making any medication decisions.
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: HOME
+// ══════════════════════════════════════════════════════════════
+function HomePage() {
+  const { T, go, detectLocation, location } = useApp();
+  const [openFaq, setOpenFaq] = useState(null);
+  const { scrollY } = useScroll();
+  const heroOpacity = useTransform(scrollY, [0, 400], [1, 0]);
+  const heroY = useTransform(scrollY, [0, 400], [0, -60]);
+
+  const FAQS = [
+    { q:"Is a prescription required?", a:"Prescription-only (Rx/Schedule H) medicines require a valid prescription upload. OTC medicines can be ordered directly. We comply strictly with CDSCO pharmaceutical regulations." },
+    { q:"How accurate is the drug interaction checker?", a:"Our database is updated weekly from WHO, FDA, and CDSCO sources with 50,000+ interactions catalogued. Always confirm with your pharmacist for personalised advice." },
+    { q:"How does automatic location detection work?", a:"We use the browser's Geolocation API to detect your coordinates with your permission, then reverse-geocode via OpenStreetMap Nominatim to show your city and area." },
+    { q:"Are the pharmacies verified?", a:"All pharmacies undergo 3-step verification: License check with CDSCO/state drug authorities, physical inspection, and ongoing compliance monitoring." },
+    { q:"What is the Emergency Medicine Finder?", a:"The Emergency Finder locates 24/7 pharmacies stocking your critical medicine within 5 km, with real-time stock verification and one-tap directions." },
+  ];
+
+  const features = [
+    { icon:Search,      t:"Smart Medicine Search",   d:"AI-powered autocomplete across 50,000+ medicines, generics, brands, and symptoms.",   color:"#059669" },
+    { icon:Locate,      t:"GPS Pharmacy Finder",     d:"Automatically detects your location and shows nearby pharmacies sorted by distance.", color:"#6366F1" },
+    { icon:Shield,      t:"Drug Safety Checker",     d:"Instant interaction, contraindication, and allergy warnings from clinical databases.", color:"#D97706" },
+    { icon:Bell,        t:"Price & Stock Alerts",    d:"Get notified the moment your medicine restocks or drops in price.",                    color:"#DC2626" },
+    { icon:FileText,    t:"Prescription Management", d:"Securely upload, store and manage all prescriptions. AI reads your handwriting.",      color:"#8b5cf6" },
+    { icon:Zap,         t:"24/7 Emergency Finder",   d:"Locate open pharmacies with your critical medicine available right now.",              color:"#0ea5e9" },
+  ];
+
+  return (
+    <div style={{ background:T.bg }}>
+      {/* ── HERO ── */}
+      <section style={{
+        position:"relative", minHeight:"85vh",
+        display:"flex", alignItems:"center",
+        background:"linear-gradient(135deg,#0A2342 0%,#1a4472 60%,#0d3060 100%)",
+        overflow:"hidden"
+      }}>
+        {/* Background image */}
+        <div style={{ position:"absolute", inset:0 }}>
+          
+          <div style={{ position:"absolute", inset:0,
+            background:"linear-gradient(135deg,rgba(10,35,66,0.95) 0%,rgba(26,68,114,0.85) 100%)" }} />
+        </div>
+
+        {/* Decorative blobs */}
+        <div style={{
+          position:"absolute", top:"-20%", right:"-10%",
+          width:600, height:600, borderRadius:"50%",
+          background:"radial-gradient(circle,rgba(5,150,105,0.15) 0%,transparent 70%)",
+          pointerEvents:"none"
+        }} />
+        <div style={{
+          position:"absolute", bottom:"-20%", left:"-10%",
+          width:500, height:500, borderRadius:"50%",
+          background:"radial-gradient(circle,rgba(99,102,241,0.1) 0%,transparent 70%)",
+          pointerEvents:"none"
+        }} />
+
+        <motion.div style={{ opacity:heroOpacity, y:heroY, position:"relative", width:"100%",
+          maxWidth:1200, margin:"0 auto", padding:"96px 24px 64px" }}>
+          <motion.div
+            initial={{ opacity:0, y:40 }}
+            animate={{ opacity:1, y:0 }}
+            transition={{ duration:0.7, ease:[0.22,1,0.36,1] }}
+            style={{ maxWidth:700 }}
+          >
+            <motion.div
+              initial={{ opacity:0, scale:0.9 }}
+              animate={{ opacity:1, scale:1 }}
+              transition={{ delay:0.1 }}
+              style={{
+                display:"inline-flex", alignItems:"center", gap:8,
+                padding:"6px 16px", borderRadius:100,
+                border:"1px solid rgba(255,255,255,0.15)",
+                background:"rgba(255,255,255,0.07)",
+                marginBottom:24
+              }}
+            >
+              <span style={{ width:8,height:8,borderRadius:"50%",background:"#34d399",
+                boxShadow:"0 0 6px #34d399", animation:"pulse 2s infinite" }} />
+              <span style={{ fontSize:13, color:"rgba(255,255,255,0.8)", fontWeight:500 }}>
+                Real-time medicine availability · 10,000+ verified pharmacies
+              </span>
+            </motion.div>
+
+            <h1 style={{
+              fontSize:"clamp(36px,5vw,64px)", fontWeight:900,
+              color:"#fff", lineHeight:1.1, marginBottom:20, letterSpacing:"-1.5px"
+            }}>
+              Find Your Medicine<br />
+              <span style={{ color:"#34d399" }}>Find Your Pharmacy</span>
+            </h1>
+
+            <p style={{ fontSize:"clamp(15px,2vw,19px)", color:"rgba(255,255,255,0.65)",
+              lineHeight:1.7, marginBottom:36, maxWidth:560 }}>
+              Search 50,000+ medicines, compare prices, check drug interactions, and locate nearby pharmacies with GPS — all in one trusted platform.
+            </p>
+
+            {/* Search box */}
+            <div style={{ maxWidth:620, marginBottom:24 }}>
+              <SearchBar large />
+            </div>
+
+            {/* Location detector */}
+            <div style={{ marginBottom:32 }}>
+              {!location?.city ? (
+                <button
+                  onClick={detectLocation}
+                  style={{
+                    display:"inline-flex", alignItems:"center", gap:8,
+                    padding:"10px 20px", borderRadius:12,
+                    background:"rgba(255,255,255,0.12)",
+                    border:"1px solid rgba(255,255,255,0.2)",
+                    color:"rgba(255,255,255,0.9)", fontSize:14, fontWeight:600,
+                    cursor:"pointer", transition:"all 0.2s"
+                  }}
+                >
+                  <Locate size={16} style={{ color:"#34d399" }} />
+                  Detect My Location for Nearby Pharmacies
+                </button>
+              ) : (
+                <div style={{
+                  display:"inline-flex", alignItems:"center", gap:8,
+                  padding:"8px 16px", borderRadius:10,
+                  background:"rgba(5,150,105,0.2)",
+                  border:"1px solid rgba(5,150,105,0.3)"
+                }}>
+                  <MapPin size={14} style={{ color:"#34d399" }} />
+                  <span style={{ fontSize:13, color:"rgba(255,255,255,0.85)", fontWeight:600 }}>
+                    {location.area ? `${location.area}, ` : ""}{location.city}
+                    {location.lat && ` (${location.lat.toFixed(4)}, ${location.lng.toFixed(4)})`}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Stats */}
+            <div style={{ display:"flex", gap:32, flexWrap:"wrap" }}>
+              {[["50K+","Medicines"],["10K+","Pharmacies"],["2M+","Users"],["4.8★","App Rating"]].map(([n,l]) => (
+                <div key={l}>
+                  <div style={{ fontSize:24, fontWeight:900, color:"#fff", lineHeight:1 }}>{n}</div>
+                  <div style={{ fontSize:12, color:"rgba(255,255,255,0.5)", marginTop:2 }}>{l}</div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </motion.div>
+
+        {/* Scroll indicator */}
+        <div style={{
+          position:"absolute", bottom:24, left:"50%", transform:"translateX(-50%)",
+          display:"flex", flexDirection:"column", alignItems:"center", gap:6
+        }}>
+          <span style={{ fontSize:11, color:"rgba(255,255,255,0.4)" }}>Scroll to explore</span>
+          <motion.div
+            animate={{ y:[0,6,0] }} transition={{ repeat:Infinity, duration:1.4 }}
+            style={{ width:20,height:32,borderRadius:10,border:"2px solid rgba(255,255,255,0.25)",
+              display:"flex",alignItems:"flex-start",justifyContent:"center",padding:4 }}>
+            <div style={{ width:4,height:8,borderRadius:2,background:"rgba(255,255,255,0.5)" }} />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ── TRENDING MEDICINES ── */}
+      <section style={{ padding:"72px 24px 40px", maxWidth:1200, margin:"0 auto" }}>
+        <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", marginBottom:32 }}>
+          <div>
+            <h2 style={{ fontSize:28, fontWeight:800, color:T.text, margin:0, letterSpacing:"-0.5px" }}>
+              Trending Medicines
+            </h2>
+            <p style={{ fontSize:14, color:T.textMuted, margin:"4px 0 0" }}>
+              Most searched in your area today
+            </p>
+          </div>
+          <button onClick={()=>go("search")} style={{
+            display:"flex", alignItems:"center", gap:4,
+            fontSize:13, fontWeight:600, color:T.emerald,
+            background:"none", border:"none", cursor:"pointer"
+          }}>View all <ChevronRight size={15} /></button>
+        </div>
+
+        {/* Trending pills */}
+        <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:40 }}>
+          {MEDICINES_DATA.slice(0,5).map((m, i) => (
+            <motion.button
+              key={m.id}
+              initial={{ opacity:0, x:-20 }}
+              whileInView={{ opacity:1, x:0 }}
+              viewport={{ once:true }}
+              transition={{ delay:i*0.07 }}
+              onClick={() => go("medicine",{id:m.id})}
+              style={{
+                display:"flex", alignItems:"center", gap:10,
+                padding:"8px 16px 8px 8px",
+                background:T.surface, border:`1px solid ${T.border}`,
+                borderRadius:100, cursor:"pointer",
+                boxShadow:T.cardShadow, transition:"all 0.2s"
+              }}
+            >
+              
+              <span style={{ fontSize:13, fontWeight:600, color:T.text }}>{m.name.split(" ")[0]}</span>
+              <span style={{ fontSize:11, fontWeight:700, color:T.emerald }}>
+                <TrendingUp size={10} style={{ display:"inline",marginRight:2 }} />
+                {["12%","8%","5%","3%","7%"][i]}
+              </span>
+            </motion.button>
+          ))}
+        </div>
+
+        {/* Medicine grid */}
+        <div style={{
+          display:"grid",
+          gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))",
+          gap:20
+        }}>
+          {MEDICINES_DATA.slice(0,4).map((m, i) => (
+            <motion.div
+              key={m.id}
+              initial={{ opacity:0, y:24 }}
+              whileInView={{ opacity:1, y:0 }}
+              viewport={{ once:true }}
+              transition={{ delay:i*0.1 }}
+            >
+              <MedCard m={m} />
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── MAP + PHARMACIES ── */}
+      <section style={{ background:T.surface, padding:"72px 24px" }}>
+        <div style={{ maxWidth:1200, margin:"0 auto" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:56, alignItems:"start" }}>
+            <motion.div initial={{opacity:0,x:-30}} whileInView={{opacity:1,x:0}} viewport={{once:true}}>
+              <Badge type="emerald"><MapPin size={10}/>GPS-Powered</Badge>
+              <h2 style={{ fontSize:"clamp(26px,3vw,36px)", fontWeight:800, color:T.text,
+                margin:"12px 0 12px", letterSpacing:"-0.5px", lineHeight:1.2 }}>
+                Pharmacies Near You,<br />Updated in Real Time
+              </h2>
+              <p style={{ fontSize:15, color:T.textMuted, lineHeight:1.7, marginBottom:24 }}>
+                Grant location permission once and we'll instantly show nearby pharmacies sorted by distance, with live open/closed status, delivery options, and stock availability.
+              </p>
+
+              {/* Location widget */}
+              <div style={{ marginBottom:24 }}>
+                <LocationWidget />
+              </div>
+
+              {/* Pharmacy mini-list */}
+              <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+                {PHARMACIES_DATA.slice(0,3).map((ph, i) => (
+                  <motion.div
+                    key={ph.id}
+                    initial={{ opacity:0, x:-16 }}
+                    whileInView={{ opacity:1, x:0 }}
+                    viewport={{ once:true }}
+                    transition={{ delay:i*0.08 }}
+                    onClick={() => go("pharmacy",{id:ph.id})}
+                    style={{
+                      display:"flex", alignItems:"center", gap:12,
+                      padding:14, borderRadius:14,
+                      border:`1px solid ${T.border}`,
+                      background:T.bg, cursor:"pointer",
+                      transition:"all 0.2s"
+                    }}
+                  >
+                    
+                    <div style={{ flex:1, minWidth:0 }}>
+                      <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+                        <span style={{ fontSize:14, fontWeight:700, color:T.text }}>{ph.name}</span>
+                        {ph.verified && <CheckCircle size={13} style={{ color:"#1e40af", flexShrink:0 }} />}
+                      </div>
+                      <span style={{ fontSize:12, color:T.textMuted }}>{ph.area}</span>
+                    </div>
+                    <div style={{ textAlign:"right", flexShrink:0 }}>
+                      <div style={{ fontSize:12, fontWeight:700,
+                        color: ph.open ? T.emerald : T.textMuted }}>
+                        {ph.open ? "Open" : "Closed"}
+                      </div>
+                      <div style={{ fontSize:12, color:T.textMuted }}>{ph.distance} km</div>
+                    </div>
+                    <Truck size={16} style={{ color: ph.delivery ? T.emerald : T.border, flexShrink:0 }} />
+                  </motion.div>
+                ))}
+              </div>
+
+              <button onClick={() => go("search")} style={{
+                marginTop:20, display:"inline-flex", alignItems:"center", gap:8,
+                padding:"12px 24px", borderRadius:12,
+                background:"linear-gradient(135deg,#059669,#047857)",
+                color:"#fff", border:"none", cursor:"pointer",
+                fontSize:14, fontWeight:700
+              }}>
+                <MapPin size={16} /> View All Pharmacies
+              </button>
+            </motion.div>
+
+            <motion.div initial={{opacity:0,x:30}} whileInView={{opacity:1,x:0}} viewport={{once:true}}>
+              <InteractiveMap height="480px" />
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FEATURES ── */}
+      <section style={{ padding:"72px 24px", maxWidth:1200, margin:"0 auto" }}>
+        <div style={{ textAlign:"center", marginBottom:56 }}>
+          <Badge type="purple"><Zap size={10}/>Platform</Badge>
+          <h2 style={{ fontSize:"clamp(26px,3vw,38px)", fontWeight:800, color:T.text,
+            margin:"12px 0 12px", letterSpacing:"-0.5px" }}>
+            Everything for Smarter Healthcare
+          </h2>
+          <p style={{ fontSize:15, color:T.textMuted, maxWidth:520, margin:"0 auto" }}>
+            From finding medicines to managing prescriptions, MedFind is your complete healthcare companion.
+          </p>
+        </div>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))", gap:20 }}>
+          {features.map((f, i) => (
+            <motion.div
+              key={f.t}
+              initial={{ opacity:0, y:24 }}
+              whileInView={{ opacity:1, y:0 }}
+              viewport={{ once:true }}
+              transition={{ delay:i*0.07 }}
+              style={{
+                padding:24, borderRadius:18,
+                background:T.surface, border:`1px solid ${T.border}`,
+                boxShadow:T.cardShadow, cursor:"pointer", transition:"all 0.2s"
+              }}
+              whileHover={{ y:-4, boxShadow:T.cardShadowHover }}
+            >
+              <div style={{
+                width:48,height:48,borderRadius:14,marginBottom:16,
+                background:`${f.color}15`,
+                display:"flex",alignItems:"center",justifyContent:"center"
+              }}>
+                <f.icon size={22} style={{ color:f.color }} />
+              </div>
+              <h3 style={{ fontSize:16, fontWeight:700, color:T.text, margin:"0 0 8px" }}>{f.t}</h3>
+              <p style={{ fontSize:13, color:T.textMuted, lineHeight:1.6, margin:0 }}>{f.d}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── AI SECTION ── */}
+      <section style={{
+        background:"linear-gradient(135deg,#0A2342 0%,#1a3a5c 100%)",
+        padding:"72px 24px"
+      }}>
+        <div style={{ maxWidth:1200, margin:"0 auto",
+          display:"grid", gridTemplateColumns:"1fr 1fr", gap:56, alignItems:"center" }}>
+          <div>
+            <Badge type="neutral"><Brain size={10}/>AI-Powered</Badge>
+            <h2 style={{ fontSize:"clamp(26px,3vw,38px)", fontWeight:800, color:"#fff",
+              margin:"12px 0 12px", letterSpacing:"-0.5px" }}>
+              Your AI Pharmacist,<br />Available 24/7
+            </h2>
+            <p style={{ fontSize:15, color:"rgba(255,255,255,0.6)", lineHeight:1.7, marginBottom:32 }}>
+              Ask questions about drug interactions, dosage, side effects, and alternatives. Our AI is trained on clinical data and updated monthly.
+            </p>
+            <div style={{ display:"flex", flexDirection:"column", gap:12, marginBottom:32 }}>
+              {[
+                [MessageSquare,"Check drug interactions instantly"],
+                [FileText,"Upload & AI-read your prescription"],
+                [Pill,"Find personalised medicine alternatives"],
+                [AlertTriangle,"Allergy & contraindication alerts"],
+              ].map(([Ic, t]) => (
+                <div key={t} style={{ display:"flex", alignItems:"center", gap:12 }}>
+                  <div style={{ width:32,height:32,borderRadius:10,
+                    background:"rgba(5,150,105,0.2)",
+                    display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0 }}>
+                    <Ic size={15} style={{ color:"#34d399" }} />
+                  </div>
+                  <span style={{ fontSize:14, color:"rgba(255,255,255,0.8)" }}>{t}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
+              <button onClick={()=>go("interaction")} style={{
+                padding:"12px 24px", borderRadius:12,
+                background:"linear-gradient(135deg,#059669,#047857)",
+                color:"#fff", border:"none", cursor:"pointer",
+                fontSize:14, fontWeight:700
+              }}>Try Drug Checker</button>
+              <button onClick={()=>go("prescription-upload")} style={{
+                padding:"12px 24px", borderRadius:12,
+                background:"rgba(255,255,255,0.1)",
+                border:"1px solid rgba(255,255,255,0.2)",
+                color:"rgba(255,255,255,0.9)", cursor:"pointer",
+                fontSize:14, fontWeight:600
+              }}>Upload Prescription</button>
+            </div>
+          </div>
+
+          {/* AI Chat preview */}
+          <div style={{
+            background:"rgba(255,255,255,0.05)", borderRadius:20,
+            border:"1px solid rgba(255,255,255,0.1)", overflow:"hidden"
+          }}>
+            <div style={{ height:160, overflow:"hidden", position:"relative" }}>
+              
+              <div style={{ position:"absolute",inset:0,background:"linear-gradient(to bottom,transparent,rgba(10,35,66,0.95))" }}/>
+              <div style={{ position:"absolute",bottom:16,left:16,display:"flex",alignItems:"center",gap:10 }}>
+                <div style={{ width:40,height:40,borderRadius:"50%",background:"#059669",
+                  display:"flex",alignItems:"center",justifyContent:"center" }}>
+                  <Brain size={18} style={{ color:"#fff" }} />
+                </div>
+                <div>
+                  <div style={{ fontSize:14,fontWeight:700,color:"#fff" }}>MedFind AI</div>
+                  <div style={{ fontSize:12,color:"#34d399",display:"flex",alignItems:"center",gap:4 }}>
+                    <span style={{ width:6,height:6,borderRadius:"50%",background:"#34d399",display:"inline-block" }}/>
+                    Online · Medically trained
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div style={{ padding:20 }}>
+              {[
+                { role:"user", text:"Can I take Ibuprofen with Aspirin?" },
+                { role:"ai", text:"⚠️ Caution: Combining two NSAIDs significantly increases risk of GI bleeding and reduces efficacy of both. Consider Paracetamol as an alternative." },
+                { role:"user", text:"Is Paracetamol safe during pregnancy?" },
+                { role:"ai", text:"✅ Paracetamol is generally the preferred analgesic during pregnancy when used at the lowest effective dose for the shortest time. Always consult your OB." },
+              ].map((m, i) => (
+                <div key={i} style={{
+                  marginBottom:10,
+                  textAlign: m.role==="user" ? "right" : "left"
+                }}>
+                  <div style={{
+                    display:"inline-block", maxWidth:"85%",
+                    padding:"9px 13px", borderRadius:12,
+                    fontSize:12, lineHeight:1.5,
+                    background: m.role==="user" ? "rgba(255,255,255,0.1)" : "rgba(5,150,105,0.2)",
+                    color: m.role==="user" ? "rgba(255,255,255,0.8)" : "#d1fae5",
+                    borderBottomRightRadius: m.role==="user" ? 2 : 12,
+                    borderBottomLeftRadius: m.role==="ai" ? 2 : 12,
+                  }}>{m.text}</div>
+                </div>
+              ))}
+              <div style={{ display:"flex", gap:8, marginTop:16 }}>
+                <input placeholder="Ask about your medicines..."
+                  style={{
+                    flex:1, padding:"9px 14px", borderRadius:10,
+                    background:"rgba(255,255,255,0.1)",
+                    border:"1px solid rgba(255,255,255,0.15)",
+                    color:"#fff", fontSize:13, outline:"none"
+                  }} />
+                <button style={{
+                  width:38, height:38, borderRadius:10,
+                  background:"#059669", border:"none", cursor:"pointer",
+                  display:"flex",alignItems:"center",justifyContent:"center"
+                }}>
+                  <ArrowRight size={16} style={{ color:"#fff" }} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── TESTIMONIALS ── */}
+      <section style={{ padding:"72px 24px", maxWidth:1200, margin:"0 auto" }}>
+        <div style={{ textAlign:"center", marginBottom:48 }}>
+          <h2 style={{ fontSize:"clamp(24px,3vw,36px)", fontWeight:800, color:T.text,
+            margin:0, letterSpacing:"-0.5px" }}>
+            Trusted by Patients & Doctors
+          </h2>
+          <p style={{ fontSize:14, color:T.textMuted, margin:"8px 0 0" }}>
+            2 million+ Indians rely on MedFind every day.
+          </p>
+        </div>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))", gap:20 }}>
+          {TESTIMONIALS.map((t, i) => (
+            <motion.div
+              key={t.name}
+              initial={{ opacity:0, y:20 }}
+              whileInView={{ opacity:1, y:0 }}
+              viewport={{ once:true }}
+              transition={{ delay:i*0.1 }}
+              style={{
+                padding:24, borderRadius:20,
+                background:T.surface, border:`1px solid ${T.border}`,
+                boxShadow:T.cardShadow
+              }}
+            >
+              <Stars n={t.rating} />
+              <p style={{ fontSize:14, color:T.textSecondary, lineHeight:1.7, margin:"16px 0" }}>
+                "{t.text}"
+              </p>
+              <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+                
+                <div>
+                  <div style={{ fontSize:14, fontWeight:700, color:T.text }}>{t.name}</div>
+                  <div style={{ fontSize:12, color:T.textMuted }}>{t.role}</div>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── FAQ ── */}
+      <section style={{ background:T.surface, padding:"72px 24px" }}>
+        <div style={{ maxWidth:720, margin:"0 auto" }}>
+          <h2 style={{ fontSize:"clamp(24px,3vw,36px)", fontWeight:800, color:T.text,
+            textAlign:"center", marginBottom:40, letterSpacing:"-0.5px" }}>
+            Frequently Asked Questions
+          </h2>
+          {FAQS.map((f, i) => (
+            <div key={i} style={{
+              border:`1px solid ${T.border}`, borderRadius:14,
+              marginBottom:10, overflow:"hidden"
+            }}>
+              <button
+                onClick={() => setOpenFaq(openFaq===i ? null : i)}
+                aria-expanded={openFaq===i}
+                style={{
+                  width:"100%", display:"flex", alignItems:"center",
+                  justifyContent:"space-between", padding:"18px 20px",
+                  background:T.surface, border:"none", cursor:"pointer",
+                  textAlign:"left", gap:16
+                }}
+              >
+                <span style={{ fontSize:15, fontWeight:600, color:T.text }}>{f.q}</span>
+                {openFaq===i
+                  ? <ChevronUp size={18} style={{ color:T.textMuted, flexShrink:0 }} />
+                  : <ChevronDown size={18} style={{ color:T.textMuted, flexShrink:0 }} />}
+              </button>
+              <AnimatePresence>
+                {openFaq===i && (
+                  <motion.div
+                    initial={{ height:0, opacity:0 }}
+                    animate={{ height:"auto", opacity:1 }}
+                    exit={{ height:0, opacity:0 }}
+                    transition={{ duration:0.22 }}
+                  >
+                    <div style={{
+                      padding:"0 20px 18px",
+                      fontSize:14, color:T.textMuted, lineHeight:1.7,
+                      borderTop:`1px solid ${T.border}`
+                    }}>{f.a}</div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── CTA ── */}
+      <section style={{ padding:"72px 24px", maxWidth:1200, margin:"0 auto" }}>
+        <div style={{
+          borderRadius:24, overflow:"hidden", position:"relative",
+          background:"linear-gradient(135deg,#059669 0%,#047857 100%)",
+          padding:"64px 48px", textAlign:"center"
+        }}>
+          
+          <div style={{ position:"relative" }}>
+            <h2 style={{ fontSize:"clamp(26px,3vw,40px)", fontWeight:900, color:"#fff",
+              margin:"0 0 12px", letterSpacing:"-0.5px" }}>
+              Start Finding Medicines Smarter Today
+            </h2>
+            <p style={{ fontSize:16, color:"rgba(255,255,255,0.8)", marginBottom:32 }}>
+              Join 2 million+ Indians who trust MedFind for their healthcare.
+            </p>
+            <div style={{ display:"flex", gap:12, justifyContent:"center", flexWrap:"wrap" }}>
+              <button onClick={()=>go("register")} style={{
+                padding:"14px 32px", borderRadius:12,
+                background:"#fff", color:"#059669",
+                border:"none", cursor:"pointer",
+                fontSize:15, fontWeight:800
+              }}>Create Free Account</button>
+              <button onClick={()=>go("emergency")} style={{
+                padding:"14px 32px", borderRadius:12,
+                background:"rgba(255,255,255,0.15)",
+                border:"1px solid rgba(255,255,255,0.3)",
+                color:"#fff", cursor:"pointer",
+                fontSize:15, fontWeight:600,
+                display:"flex", alignItems:"center", gap:8
+              }}>
+                <Zap size={16} /> Emergency Finder
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: SEARCH
+// ══════════════════════════════════════════════════════════════
+function SearchPage() {
+  const { T, searchQ, go, pharmaciesSorted } = useApp();
+  const [filters, setFilters] = useState({
+    rxOnly:false, stockOnly:false, openNow:false, open24:false,
+    delivery:false, priceMax:1000
+  });
+  const [activeTab, setActiveTab] = useState("medicines");
+  const [sortBy, setSortBy] = useState("relevance");
+  const [view, setView] = useState("grid");
+  const [pharmFilter, setPharmFilter] = useState({ openNow:false, open24:false, delivery:false });
+
+  const setFilter = (k,v) => setFilters(f => ({...f,[k]:v}));
+
+  const filteredMeds = useMemo(() => {
+    let res = MEDICINES_DATA.filter(m => {
+      if (filters.rxOnly && !m.rx) return false;
+      if (filters.stockOnly && !m.stock) return false;
+      if (m.price > filters.priceMax) return false;
+      if (!searchQ) return true;
+      const q = searchQ.toLowerCase();
+      return m.name.toLowerCase().includes(q) || m.brand.toLowerCase().includes(q) ||
+             m.generic.toLowerCase().includes(q) || m.category.toLowerCase().includes(q);
+    });
+    if (sortBy === "price_asc") res = [...res].sort((a,b)=>a.price-b.price);
+    if (sortBy === "price_desc") res = [...res].sort((a,b)=>b.price-a.price);
+    if (sortBy === "rating") res = [...res].sort((a,b)=>b.rating-a.rating);
+    return res;
+  }, [searchQ, filters, sortBy]);
+
+  const filteredPharms = useMemo(() => {
+    return pharmaciesSorted.filter(ph => {
+      if (pharmFilter.openNow && !ph.open) return false;
+      if (pharmFilter.open24 && !ph.open24) return false;
+      if (pharmFilter.delivery && !ph.delivery) return false;
+      return true;
+    });
+  }, [pharmaciesSorted, pharmFilter]);
+
+  return (
+    <div style={{ background:T.bg, minHeight:"100vh", paddingTop:64, paddingBottom:80 }}>
+      {/* Search header */}
+      <div style={{ background:"linear-gradient(135deg,#0A2342,#1a4472)", padding:"32px 24px" }}>
+        <div style={{ maxWidth:1200, margin:"0 auto" }}>
+          <SearchBar />
+          {searchQ && (
+            <p style={{ fontSize:13, color:"rgba(255,255,255,0.6)", marginTop:10, margin:"10px 0 0" }}>
+              Showing results for "<strong style={{color:"#34d399"}}>{searchQ}</strong>"
+            </p>
+          )}
+          {/* Tabs */}
+          <div style={{ display:"flex", gap:4, marginTop:20 }}>
+            {[["medicines","Medicines",MEDICINES_DATA.length],["pharmacies","Pharmacies",PHARMACIES_DATA.length]].map(([id,l,c]) => (
+              <button key={id} onClick={() => setActiveTab(id)} style={{
+                padding:"8px 18px", borderRadius:10,
+                background: activeTab===id ? "#059669" : "rgba(255,255,255,0.1)",
+                border: activeTab===id ? "none" : "1px solid rgba(255,255,255,0.2)",
+                color: activeTab===id ? "#fff" : "rgba(255,255,255,0.7)",
+                fontSize:13, fontWeight:600, cursor:"pointer"
+              }}>
+                {l} <span style={{ fontSize:11, opacity:0.8 }}>({c})</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth:1200, margin:"0 auto", padding:"24px", display:"flex", gap:24 }}>
+        {/* Sidebar */}
+        <div style={{ width:240, flexShrink:0 }} className="hidden-mobile">
+          <div style={{ background:T.surface, borderRadius:16, border:`1px solid ${T.border}`, padding:20, position:"sticky", top:88 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:20 }}>
+              <SlidersHorizontal size={16} style={{ color:T.emerald }} />
+              <span style={{ fontSize:15, fontWeight:700, color:T.text }}>Filters</span>
+            </div>
+
+            {activeTab === "medicines" ? (
+              <>
+                <div style={{ marginBottom:20 }}>
+                  <div style={{ fontSize:11, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:"0.05em", marginBottom:10 }}>Medicine Type</div>
+                  {[["rxOnly","Prescription Only"],["stockOnly","In Stock Only"]].map(([k,l]) => (
+                    <label key={k} style={{ display:"flex", alignItems:"center", gap:8, marginBottom:10, cursor:"pointer" }}>
+                      <input type="checkbox" checked={filters[k]} onChange={e=>setFilter(k,e.target.checked)}
+                        style={{ accentColor:T.emerald }} />
+                      <span style={{ fontSize:13, color:T.textSecondary }}>{l}</span>
+                    </label>
+                  ))}
+                </div>
+                <div style={{ marginBottom:20 }}>
+                  <div style={{ fontSize:11, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:"0.05em", marginBottom:10 }}>Sort By</div>
+                  {[["relevance","Most Relevant"],["price_asc","Price: Low → High"],["price_desc","Price: High → Low"],["rating","Highest Rated"]].map(([val,l]) => (
+                    <button key={val} onClick={()=>setSortBy(val)} style={{
+                      display:"block", width:"100%", textAlign:"left",
+                      padding:"8px 10px", borderRadius:8, marginBottom:4,
+                      background: sortBy===val ? "#d1fae5" : "transparent",
+                      color: sortBy===val ? "#065f46" : T.textSecondary,
+                      fontWeight: sortBy===val ? 600 : 400,
+                      border:"none", cursor:"pointer", fontSize:13
+                    }}>{l}</button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ marginBottom:20 }}>
+                  <div style={{ fontSize:11, fontWeight:700, color:T.textMuted, textTransform:"uppercase", letterSpacing:"0.05em", marginBottom:10 }}>Pharmacy Filters</div>
+                  {[["openNow","Open Now"],["open24","Open 24/7"],["delivery","Home Delivery"]].map(([k,l]) => (
+                    <label key={k} style={{ display:"flex", alignItems:"center", gap:8, marginBottom:10, cursor:"pointer" }}>
+                      <input type="checkbox" checked={pharmFilter[k]} onChange={e=>setPharmFilter(f=>({...f,[k]:e.target.checked}))}
+                        style={{ accentColor:T.emerald }} />
+                      <span style={{ fontSize:13, color:T.textSecondary }}>{l}</span>
+                    </label>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Main results */}
+        <div style={{ flex:1, minWidth:0 }}>
+          {activeTab === "medicines" ? (
+            <>
+              <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:20 }}>
+                <span style={{ fontSize:14, color:T.textMuted }}>
+                  <strong style={{ color:T.text }}>{filteredMeds.length}</strong> medicines found
+                </span>
+                <div style={{ display:"flex", gap:8 }}>
+                  <button onClick={()=>setView("grid")} style={{
+                    padding:"6px 10px", borderRadius:8,
+                    background: view==="grid" ? T.emerald : T.surface,
+                    color: view==="grid" ? "#fff" : T.textMuted,
+                    border:`1px solid ${T.border}`, cursor:"pointer"
+                  }}><Grid size={15}/></button>
+                  <button onClick={()=>setView("list")} style={{
+                    padding:"6px 10px", borderRadius:8,
+                    background: view==="list" ? T.emerald : T.surface,
+                    color: view==="list" ? "#fff" : T.textMuted,
+                    border:`1px solid ${T.border}`, cursor:"pointer"
+                  }}><Filter size={15}/></button>
+                </div>
+              </div>
+
+              {filteredMeds.length === 0 ? (
+                <div style={{ textAlign:"center", padding:"60px 24px",
+                  background:T.surface, borderRadius:20, border:`1px solid ${T.border}` }}>
+                  
+                  <h3 style={{ color:T.text, fontWeight:700, marginBottom:8 }}>No medicines found</h3>
+                  <p style={{ color:T.textMuted, fontSize:14 }}>Try a different search term or clear the filters</p>
+                </div>
+              ) : view === "grid" ? (
+                <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:18 }}>
+                  {filteredMeds.map((m, i) => (
+                    <motion.div key={m.id} initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:i*0.04}}>
+                      <MedCard m={m} />
+                    </motion.div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+                  {filteredMeds.map((m, i) => (
+                    <motion.div key={m.id} initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}} transition={{delay:i*0.04}}
+                      onClick={()=>go("medicine",{id:m.id})}
+                      style={{
+                        display:"flex", gap:16,
+                        background:T.surface, borderRadius:14,
+                        border:`1px solid ${T.border}`, padding:16,
+                        cursor:"pointer", transition:"all 0.2s"
+                      }}
+                    >
+                      
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ fontSize:11, fontWeight:600, color:T.emerald }}>{m.category}</div>
+                        <h3 style={{ fontSize:15, fontWeight:700, color:T.text, margin:"2px 0" }}>{m.name}</h3>
+                        <p style={{ fontSize:12, color:T.textMuted, margin:"0 0 8px" }}>{m.brand} · {m.generic}</p>
+                        <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+                          {m.rx && <Badge type="warning">Rx</Badge>}
+                          {!m.stock && <Badge type="danger">Out of Stock</Badge>}
+                          {m.stock && <Badge type="success">In Stock</Badge>}
+                          <Badge type="emerald">{m.disc}% off</Badge>
+                        </div>
+                      </div>
+                      <div style={{ textAlign:"right", flexShrink:0 }}>
+                        <div style={{ fontSize:20, fontWeight:800, color:T.text }}>₹{m.price}</div>
+                        <div style={{ fontSize:12, color:T.textMuted, textDecoration:"line-through" }}>₹{m.mrp}</div>
+                        <Stars n={m.rating} size={11} />
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {/* Pharmacies + Map */}
+              <div style={{ marginBottom:24 }}>
+                <InteractiveMap height="280px" pharmacies={filteredPharms} />
+              </div>
+
+              <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:16 }}>
+                <span style={{ fontSize:14, color:T.textMuted }}>
+                  <strong style={{color:T.text}}>{filteredPharms.length}</strong> pharmacies near you
+                </span>
+                <div style={{ fontSize:12, color:T.textMuted }}>Sorted by distance</div>
+              </div>
+
+              <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
+                {filteredPharms.map((ph, i) => (
+                  <motion.div key={ph.id} initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:i*0.06}}
+                    onClick={()=>go("pharmacy",{id:ph.id})}
+                    style={{
+                      display:"flex", gap:0,
+                      background:T.surface, borderRadius:16,
+                      border:`1px solid ${T.border}`, overflow:"hidden",
+                      cursor:"pointer", boxShadow:T.cardShadow
+                    }}
+                  >
+
+                    <div style={{ padding:16, flex:1, minWidth:0 }}>
+                      <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:8, flexWrap:"wrap" }}>
+                        <div>
+                          <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:4 }}>
+                            <h3 style={{ fontSize:15, fontWeight:700, color:T.text, margin:0 }}>{ph.name}</h3>
+                            {ph.verified && <CheckCircle size={14} style={{ color:"#1e40af" }} />}
+                          </div>
+                          <p style={{ fontSize:12, color:T.textMuted, margin:"0 0 8px" }}>{ph.address}</p>
+                        </div>
+                        <span style={{
+                          fontSize:12, fontWeight:700,
+                          color: ph.open ? "#065f46" : "#6b7280",
+                          background: ph.open ? "#d1fae5" : "#f3f4f6",
+                          padding:"3px 10px", borderRadius:8, flexShrink:0
+                        }}>{ph.open ? (ph.open24 ? "Open 24/7" : "Open Now") : "Closed"}</span>
+                      </div>
+                      <div style={{ display:"flex", gap:8, flexWrap:"wrap", alignItems:"center" }}>
+                        <div style={{ display:"flex", alignItems:"center", gap:4 }}>
+                          <Stars n={ph.rating} size={11} />
+                          <span style={{ fontSize:12, fontWeight:600, color:T.textSecondary }}>{ph.rating}</span>
+                          <span style={{ fontSize:11, color:T.textMuted }}>({ph.reviews})</span>
+                        </div>
+                        <span style={{ fontSize:12, color:T.textMuted }}>|</span>
+                        <div style={{ display:"flex", alignItems:"center", gap:4 }}>
+                          <Navigation size={11} style={{ color:T.emerald }} />
+                          <span style={{ fontSize:12, fontWeight:600, color:T.emerald }}>{ph.distance} km</span>
+                          {ph.travelMin && <span style={{ fontSize:11, color:T.textMuted }}>~{ph.travelMin} min</span>}
+                        </div>
+                        {ph.delivery && (
+                          <>
+                            <span style={{ fontSize:12, color:T.textMuted }}>|</span>
+                            <div style={{ display:"flex", alignItems:"center", gap:4 }}>
+                              <Truck size={11} style={{ color:T.emerald }} />
+                              <span style={{ fontSize:12, color:T.emerald, fontWeight:600 }}>
+                                {ph.deliveryFee === 0 ? "Free delivery" : `₹${ph.deliveryFee} delivery`}
+                                {ph.deliveryTime && ` · ${ph.deliveryTime}`}
+                              </span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                      {ph.discount && (
+                        <div style={{ marginTop:8, fontSize:12, fontWeight:600, color:"#065f46" }}>
+                          🎁 {ph.discount}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: MEDICINE DETAILS
+// ══════════════════════════════════════════════════════════════
+function MedicinePage() {
+  const { T, params, go, toggleSave, saved } = useApp();
+  const m = MEDICINES_DATA.find(x => x.id === params.id) || MEDICINES_DATA[0];
+  const [tab, setTab] = useState("uses");
+  const isSaved = saved.includes(m.id);
+  const alts = MEDICINES_DATA.filter(x => m.alternatives.includes(x.id));
+
+  const tabs = [
+    {id:"uses",l:"Uses & Dosage"},{id:"side",l:"Side Effects"},
+    {id:"inter",l:"Drug Interactions"},{id:"contra",l:"Contraindications"},
+    {id:"storage",l:"Storage"},{id:"alts",l:"Alternatives"},
+  ];
+
+  const availPharmsWithDist = PHARMACIES_DATA.filter(ph => ph.medicines.includes(m.id));
+
+  return (
+    <div style={{ background:T.bg, minHeight:"100vh", paddingTop:64, paddingBottom:80 }}>
+      <div style={{ maxWidth:1100, margin:"0 auto", padding:"24px" }}>
+        <button onClick={()=>go("search")} style={{
+          display:"flex", alignItems:"center", gap:6,
+          fontSize:13, color:T.textMuted, background:"none",
+          border:"none", cursor:"pointer", marginBottom:20
+        }}>
+          <ArrowLeft size={15} /> Back to Search
+        </button>
+
+        {/* Hero */}
+        <motion.div
+          initial={{ opacity:0, y:24 }} animate={{ opacity:1, y:0 }}
+          style={{
+            background:T.surface, borderRadius:24,
+            border:`1px solid ${T.border}`,
+            overflow:"hidden", marginBottom:20,
+            boxShadow:T.cardShadow
+          }}
+        >
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr" }}>
+            <div style={{ position:"relative", minHeight:320 }}>
+              
+              {/* Badges overlay */}
+              <div style={{ position:"absolute", top:16, left:16, display:"flex", gap:8, flexWrap:"wrap" }}>
+                {m.rx && <Badge type="warning"><Lock size={10}/>Prescription</Badge>}
+                {!m.stock ? <Badge type="danger"><XCircle size={10}/>Out of Stock</Badge>
+                          : <Badge type="success"><CheckCircle size={10}/>In Stock</Badge>}
+              </div>
+              <div style={{
+                position:"absolute", top:16, right:16,
+                background:"#059669", color:"#fff",
+                borderRadius:10, padding:"4px 12px",
+                fontSize:12, fontWeight:700
+              }}>{m.disc}% OFF</div>
+            </div>
+
+            <div style={{ padding:"32px", display:"flex", flexDirection:"column", justifyContent:"space-between" }}>
+              <div>
+                <div style={{ fontSize:12, fontWeight:700, color:T.emerald, marginBottom:6, textTransform:"uppercase", letterSpacing:"0.05em" }}>{m.category}</div>
+                <h1 style={{ fontSize:"clamp(22px,2.5vw,30px)", fontWeight:900, color:T.text,
+                  margin:"0 0 4px", letterSpacing:"-0.5px" }}>{m.name}</h1>
+                <p style={{ fontSize:14, color:T.textMuted, margin:"0 0 20px" }}>
+                  {m.brand} · <em>{m.generic}</em>
+                </p>
+
+                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:24 }}>
+                  {[
+                    {l:"Manufacturer", v:m.mfr},
+                    {l:"Schedule", v:m.schedule},
+                    {l:"Category", v:m.category},
+                    {l:"Dosage Guide", v:m.dosage.split(".")[0]},
+                  ].map(({l,v}) => (
+                    <div key={l} style={{ background:T.bg, borderRadius:10, padding:12 }}>
+                      <div style={{ fontSize:11, color:T.textMuted, marginBottom:2 }}>{l}</div>
+                      <div style={{ fontSize:13, fontWeight:600, color:T.text, lineHeight:1.3 }}>{v}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:16 }}>
+                  <Stars n={m.rating} />
+                  <span style={{ fontSize:13, color:T.textMuted }}>
+                    {m.rating} ({m.reviews.toLocaleString()} reviews)
+                  </span>
+                </div>
+
+                <div style={{ display:"flex", alignItems:"baseline", gap:10, marginBottom:24 }}>
+                  <span style={{ fontSize:36, fontWeight:900, color:T.text, letterSpacing:"-1px" }}>₹{m.price}</span>
+                  <span style={{ fontSize:16, color:T.textMuted, textDecoration:"line-through" }}>₹{m.mrp}</span>
+                  <span style={{ fontSize:13, fontWeight:700, color:T.emerald }}>Save ₹{m.mrp-m.price}</span>
+                </div>
+              </div>
+
+              <div style={{ display:"flex", flexWrap:"wrap", gap:10 }}>
+                <button onClick={()=>toggleSave(m.id)} style={{
+                  display:"flex", alignItems:"center", gap:6,
+                  padding:"10px 18px", borderRadius:12,
+                  background: isSaved ? "#fee2e2" : T.bg,
+                  color: isSaved ? "#dc2626" : T.textSecondary,
+                  border:`1px solid ${isSaved ? "#fecaca" : T.border}`,
+                  cursor:"pointer", fontSize:13, fontWeight:600
+                }}>
+                  <Heart size={15} style={{ fill:isSaved?"#dc2626":"none", color:isSaved?"#dc2626":T.textMuted }} />
+                  {isSaved ? "Saved" : "Save"}
+                </button>
+                <button style={{
+                  display:"flex", alignItems:"center", gap:6,
+                  padding:"10px 18px", borderRadius:12,
+                  background:T.bg, color:T.textSecondary,
+                  border:`1px solid ${T.border}`, cursor:"pointer",
+                  fontSize:13, fontWeight:600
+                }}>
+                  <Share2 size={15} />Share
+                </button>
+                <button style={{
+                  display:"flex", alignItems:"center", gap:6,
+                  padding:"10px 18px", borderRadius:12,
+                  background:T.bg, color:T.textSecondary,
+                  border:`1px solid ${T.border}`, cursor:"pointer",
+                  fontSize:13, fontWeight:600
+                }}>
+                  <Bell size={15} />Set Alert
+                </button>
+                <button style={{
+                  flex:1, minWidth:120,
+                  display:"flex", alignItems:"center", justifyContent:"center", gap:6,
+                  padding:"12px", borderRadius:12,
+                  background:"linear-gradient(135deg,#059669,#047857)",
+                  color:"#fff", border:"none", cursor:"pointer",
+                  fontSize:14, fontWeight:700
+                }}>
+                  <MapPin size={15} />Find Nearby
+                </button>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Tabs */}
+        <div style={{ background:T.surface, borderRadius:20, border:`1px solid ${T.border}`, overflow:"hidden", marginBottom:20 }}>
+          <div style={{ display:"flex", overflowX:"auto", borderBottom:`1px solid ${T.border}` }}>
+            {tabs.map(t => (
+              <button key={t.id} onClick={()=>setTab(t.id)}
+                role="tab" aria-selected={tab===t.id}
+                style={{
+                  padding:"14px 20px", fontSize:13, fontWeight:600,
+                  whiteSpace:"nowrap", flexShrink:0, border:"none",
+                  borderBottom:`2px solid ${tab===t.id ? T.emerald : "transparent"}`,
+                  marginBottom:-1,
+                  background:"transparent",
+                  color: tab===t.id ? T.emerald : T.textMuted,
+                  cursor:"pointer", transition:"all 0.15s"
+                }}>{t.l}</button>
+            ))}
+          </div>
+          <div style={{ padding:24 }}>
+            <AnimatePresence mode="wait">
+              <motion.div key={tab} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:0.18}}>
+                {tab==="uses" && (
+                  <div>
+                    <h3 style={{ fontSize:16,fontWeight:700,color:T.text,marginBottom:16 }}>Therapeutic Uses</h3>
+                    <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:10, marginBottom:20 }}>
+                      {m.uses.map(u => (
+                        <div key={u} style={{ display:"flex",alignItems:"center",gap:10,
+                          padding:12,background:"#d1fae5",borderRadius:12 }}>
+                          <CheckCircle size={15} style={{color:"#059669",flexShrink:0}}/>
+                          <span style={{fontSize:13,color:"#065f46",fontWeight:500}}>{u}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ padding:16,background:"#dbeafe",borderRadius:14,border:"1px solid #bfdbfe" }}>
+                      <div style={{ fontSize:13,fontWeight:700,color:"#1e40af",marginBottom:4 }}>📋 Recommended Dosage</div>
+                      <div style={{ fontSize:14,color:"#1e3a8a" }}>{m.dosage}</div>
+                    </div>
+                  </div>
+                )}
+                {tab==="side" && (
+                  <div>
+                    <h3 style={{ fontSize:16,fontWeight:700,color:T.text,marginBottom:16 }}>Known Side Effects</h3>
+                    <div style={{ display:"flex",flexDirection:"column",gap:8 }}>
+                      {m.side.map(s => (
+                        <div key={s} style={{ display:"flex",alignItems:"center",gap:10,
+                          padding:12,background:"#fef9c3",borderRadius:12,border:"1px solid #fde68a" }}>
+                          <AlertCircle size={14} style={{color:"#d97706",flexShrink:0}}/>
+                          <span style={{fontSize:13,color:"#92400e"}}>{s}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {tab==="inter" && (
+                  <div>
+                    <h3 style={{ fontSize:16,fontWeight:700,color:T.text,marginBottom:16 }}>Drug Interactions</h3>
+                    <div style={{ display:"flex",flexDirection:"column",gap:8,marginBottom:16 }}>
+                      {m.interactions.map(d => (
+                        <div key={d} style={{ display:"flex",alignItems:"center",justifyContent:"space-between",
+                          padding:12,background:"#fee2e2",borderRadius:12,border:"1px solid #fecaca" }}>
+                          <div style={{ display:"flex",alignItems:"center",gap:10 }}>
+                            <XCircle size={14} style={{color:"#dc2626",flexShrink:0}}/>
+                            <span style={{fontSize:13,fontWeight:600,color:"#991b1b"}}>{d}</span>
+                          </div>
+                          <Badge type="danger">Avoid</Badge>
+                        </div>
+                      ))}
+                    </div>
+                    <button onClick={()=>go("interaction")} style={{
+                      width:"100%", padding:12, borderRadius:12,
+                      border:`2px dashed ${T.border}`,
+                      background:"transparent", color:T.emerald,
+                      fontSize:13,fontWeight:600,cursor:"pointer"
+                    }}>+ Check interaction with another medicine</button>
+                  </div>
+                )}
+                {tab==="contra" && (
+                  <div>
+                    <h3 style={{ fontSize:16,fontWeight:700,color:T.text,marginBottom:16 }}>Contraindications</h3>
+                    {m.contra.map(c => (
+                      <div key={c} style={{ display:"flex",alignItems:"center",gap:10,
+                        padding:12,background:"#fee2e2",borderRadius:12,border:"1px solid #fecaca",marginBottom:8 }}>
+                        <XCircle size={14} style={{color:"#dc2626",flexShrink:0}}/>
+                        <span style={{fontSize:13,color:"#991b1b"}}>{c}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {tab==="storage" && (
+                  <div>
+                    <h3 style={{ fontSize:16,fontWeight:700,color:T.text,marginBottom:16 }}>Storage Instructions</h3>
+                    <div style={{ padding:16,background:"#dbeafe",borderRadius:14,border:"1px solid #bfdbfe",marginBottom:16 }}>
+                      <div style={{ display:"flex",gap:10 }}>
+                        <Info size={16} style={{color:"#2563eb",flexShrink:0,marginTop:2}}/>
+                        <p style={{fontSize:14,color:"#1e40af",margin:0,lineHeight:1.6}}>{m.storage}</p>
+                      </div>
+                    </div>
+                    <div style={{ display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12 }}>
+                      {[{Ic:Thermometer,l:"Temperature",v:"Below 25°C"},{Ic:Droplets,l:"Humidity",v:"Keep dry"},{Ic:Wind,l:"Sunlight",v:"Avoid direct"}].map(({Ic,l,v}) => (
+                        <div key={l} style={{ textAlign:"center",padding:16,background:T.bg,borderRadius:12 }}>
+                          <Ic size={24} style={{color:T.textMuted,margin:"0 auto 8px"}}/>
+                          <div style={{fontSize:11,color:T.textMuted}}>{l}</div>
+                          <div style={{fontSize:13,fontWeight:600,color:T.text}}>{v}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {tab==="alts" && (
+                  <div>
+                    <h3 style={{ fontSize:16,fontWeight:700,color:T.text,marginBottom:16 }}>Alternative Medicines</h3>
+                    {alts.length === 0 ? (
+                      <p style={{ color:T.textMuted,fontSize:14,textAlign:"center",padding:"32px 0" }}>No alternatives listed</p>
+                    ) : (
+                      <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))",gap:16 }}>
+                        {alts.map(a => <MedCard key={a.id} m={a} compact />)}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* Pharmacy availability */}
+        <div style={{ background:T.surface, borderRadius:20, border:`1px solid ${T.border}`, padding:24 }}>
+          <h3 style={{ fontSize:17, fontWeight:700, color:T.text, margin:"0 0 16px" }}>
+            Availability & Price Comparison
+          </h3>
+          {availPharmsWithDist.length === 0 ? (
+            <p style={{ color:T.textMuted, fontSize:14, textAlign:"center", padding:"24px 0" }}>
+              No pharmacies currently stock this medicine in your area
+            </p>
+          ) : (
+            <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+              {availPharmsWithDist.map(ph => (
+                <div key={ph.id} onClick={()=>go("pharmacy",{id:ph.id})}
+                  style={{
+                    display:"flex", alignItems:"center", gap:14,
+                    padding:14, borderRadius:14,
+                    border:`1px solid ${T.border}`, cursor:"pointer",
+                    transition:"all 0.2s"
+                  }}
+                >
+                  
+                  <div style={{ width:8,height:8,borderRadius:"50%",flexShrink:0,
+                    background:ph.open?"#059669":"#9ca3af" }} />
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ display:"flex",alignItems:"center",gap:6 }}>
+                      <span style={{ fontSize:14,fontWeight:700,color:T.text }}>{ph.name}</span>
+                      {ph.verified && <CheckCircle size={12} style={{color:"#1e40af"}} />}
+                    </div>
+                    <div style={{ fontSize:12,color:T.textMuted }}>{ph.area} · {ph.distance} km</div>
+                  </div>
+                  <div style={{ textAlign:"right",flexShrink:0 }}>
+                    <div style={{ fontSize:18,fontWeight:800,color:T.text }}>₹{m.price}</div>
+                    {ph.delivery && (
+                      <div style={{ fontSize:11,color:T.emerald,display:"flex",alignItems:"center",gap:3,justifyContent:"flex-end" }}>
+                        <Truck size={10}/>{ph.deliveryTime}
+                      </div>
+                    )}
+                  </div>
+                  <button style={{
+                    padding:"6px 14px", borderRadius:10,
+                    border:`1px solid ${T.border}`, background:T.bg,
+                    color:T.textSecondary,fontSize:12,fontWeight:600,cursor:"pointer",flexShrink:0
+                  }}>View</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: PHARMACY DETAILS
+// ══════════════════════════════════════════════════════════════
+function PharmacyPage() {
+  const { T, params, go } = useApp();
+  const ph = PHARMACIES_DATA.find(x => x.id === params.id) || PHARMACIES_DATA[0];
+  const meds = MEDICINES_DATA.filter(m => ph.medicines.includes(m.id));
+
+  return (
+    <div style={{ background:T.bg, minHeight:"100vh", paddingTop:64, paddingBottom:80 }}>
+      <div style={{ maxWidth:1100, margin:"0 auto", padding:"24px" }}>
+        <button onClick={()=>go("search")} style={{ display:"flex",alignItems:"center",gap:6,fontSize:13,color:T.textMuted,background:"none",border:"none",cursor:"pointer",marginBottom:20 }}>
+          <ArrowLeft size={15}/> Back
+        </button>
+        <motion.div initial={{opacity:0,y:24}} animate={{opacity:1,y:0}}
+          style={{ background:T.surface,borderRadius:24,border:`1px solid ${T.border}`,overflow:"hidden",marginBottom:20 }}>
+          <div style={{ position:"relative",height:260 }}>
+            
+            <div style={{ position:"absolute",inset:0,background:"linear-gradient(to top,rgba(0,0,0,0.6),transparent)" }}/>
+            <div style={{ position:"absolute",bottom:20,left:24,right:24,display:"flex",alignItems:"flex-end",justifyContent:"space-between" }}>
+              <div>
+                <h1 style={{ fontSize:28,fontWeight:900,color:"#fff",margin:"0 0 8px",letterSpacing:"-0.5px" }}>{ph.name}</h1>
+                <div style={{ display:"flex",gap:8,flexWrap:"wrap" }}>
+                  <span style={{ padding:"3px 10px",borderRadius:8,fontSize:12,fontWeight:700,background:ph.open?"#059669":"#4b5563",color:"#fff" }}>
+                    {ph.open?(ph.open24?"Open 24/7":"Open Now"):"Closed"}
+                  </span>
+                  {ph.verified&&<span style={{ padding:"3px 10px",borderRadius:8,fontSize:12,fontWeight:700,background:"#1e40af",color:"#fff",display:"flex",alignItems:"center",gap:4 }}><CheckCircle size={10}/>Verified</span>}
+                </div>
+              </div>
+              <div style={{ display:"flex",gap:8 }}>
+                <button style={{ width:40,height:40,borderRadius:"50%",background:"rgba(255,255,255,0.2)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center" }} aria-label="Call">
+                  <Phone size={16} style={{color:"#fff"}}/>
+                </button>
+                <button style={{ width:40,height:40,borderRadius:"50%",background:"rgba(255,255,255,0.2)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center" }} aria-label="Directions">
+                  <Navigation size={16} style={{color:"#fff"}}/>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div style={{ padding:24 }}>
+            <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(160px,1fr))",gap:12,marginBottom:20 }}>
+              {[{l:"Rating",v:`${ph.rating} (${ph.reviews})`,Ic:Star,c:"#f59e0b"},{l:"Distance",v:ph.distance+" km",Ic:Navigation,c:"#6366F1"},{l:"Hours",v:ph.hours,Ic:Clock,c:"#059669"},{l:"License",v:"Verified",Ic:Shield,c:"#0A2342"}].map(({l,v,Ic,c})=>(
+                <div key={l} style={{ background:T.bg,borderRadius:12,padding:14 }}>
+                  <div style={{ display:"flex",alignItems:"center",gap:6,marginBottom:4 }}><Ic size={13} style={{color:c}}/><span style={{fontSize:11,color:T.textMuted}}>{l}</span></div>
+                  <div style={{ fontSize:13,fontWeight:700,color:T.text }}>{v}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display:"flex",flexWrap:"wrap",gap:16,fontSize:13,color:T.textSecondary,marginBottom:16 }}>
+              <span style={{display:"flex",alignItems:"flex-start",gap:6}}><MapPin size={14} style={{color:T.textMuted,flexShrink:0,marginTop:2}}/>{ph.address}</span>
+              <span style={{display:"flex",alignItems:"center",gap:6}}><Phone size={13} style={{color:T.textMuted}}/>{ph.phone}</span>
+              <span style={{display:"flex",alignItems:"center",gap:6}}><Shield size={13} style={{color:T.textMuted}}/>License: {ph.license}</span>
+            </div>
+            {ph.delivery&&(
+              <div style={{ display:"flex",alignItems:"center",gap:10,padding:14,background:"#d1fae5",borderRadius:12,border:"1px solid #a7f3d0" }}>
+                <Truck size={18} style={{color:"#059669"}}/>
+                <div>
+                  <div style={{fontSize:14,fontWeight:700,color:"#065f46"}}>Home Delivery Available</div>
+                  <div style={{fontSize:12,color:"#059669"}}>{ph.deliveryTime} · {ph.deliveryFee===0?"Free delivery":`₹${ph.deliveryFee} delivery fee`}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </motion.div>
+
+        <div style={{ background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,overflow:"hidden",marginBottom:20 }}>
+          <div style={{ padding:"16px 20px",borderBottom:`1px solid ${T.border}` }}>
+            <h3 style={{fontSize:16,fontWeight:700,color:T.text,margin:0}}>Location & Directions</h3>
+          </div>
+          <InteractiveMap pharmacies={[ph]} height="280px" />
+        </div>
+
+        <div style={{ background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,padding:24 }}>
+          <h3 style={{fontSize:16,fontWeight:700,color:T.text,margin:"0 0 16px"}}>Available Medicines ({meds.length})</h3>
+          <div style={{ display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))",gap:14 }}>
+            {meds.map(m=>(
+              <div key={m.id} onClick={()=>go("medicine",{id:m.id})}
+                style={{ display:"flex",gap:12,padding:12,borderRadius:14,border:`1px solid ${T.border}`,cursor:"pointer",transition:"all 0.2s" }}>
+                
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontSize:13,fontWeight:700,color:T.text,lineHeight:1.3}}>{m.name}</div>
+                  <div style={{fontSize:11,color:T.textMuted}}>{m.brand}</div>
+                  <div style={{display:"flex",alignItems:"center",gap:6,marginTop:4}}>
+                    <span style={{fontSize:14,fontWeight:800,color:T.text}}>₹{m.price}</span>
+                    {m.rx&&<Badge type="warning" size="xs">Rx</Badge>}
+                  </div>
+                </div>
+                <ChevronRight size={15} style={{color:T.border,flexShrink:0,marginTop:4}}/>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: PATIENT DASHBOARD
+// ══════════════════════════════════════════════════════════════
+function PatientDashboard() {
+  const { T, go, saved, notifs } = useApp();
+  const [tab, setTab] = useState("overview");
+  const savedMeds = MEDICINES_DATA.filter(m => saved.includes(m.id));
+
+  const stats = [
+    {l:"Saved Medicines",v:saved.length,Ic:Heart,c:"#dc2626"},
+    {l:"Active Prescriptions",v:3,Ic:FileText,c:"#059669"},
+    {l:"Price Alerts",v:2,Ic:Bell,c:"#d97706"},
+    {l:"Refill Reminders",v:1,Ic:Repeat,c:"#6366F1"},
+  ];
+
+  return (
+    <div style={{background:T.bg,minHeight:"100vh",paddingTop:64,paddingBottom:80}}>
+      <div style={{maxWidth:1100,margin:"0 auto",padding:"24px"}}>
+        <div style={{position:"relative",height:140,borderRadius:20,overflow:"hidden",marginBottom:24}}>
+          
+          <div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(10,35,66,0.9),rgba(5,150,105,0.7))"}}/>
+          <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 28px"}}>
+            <div>
+              <h1 style={{fontSize:26,fontWeight:900,color:"#fff",margin:0,letterSpacing:"-0.5px"}}>Patient Dashboard</h1>
+              <p style={{fontSize:14,color:"rgba(255,255,255,0.7)",margin:"4px 0 0"}}>Welcome back, Arjun Sharma</p>
+            </div>
+            <button onClick={()=>go("emergency")} style={{display:"flex",alignItems:"center",gap:6,padding:"10px 18px",borderRadius:12,background:"#dc2626",color:"#fff",border:"none",cursor:"pointer",fontSize:13,fontWeight:700}}>
+              <Zap size={14}/>Emergency
+            </button>
+          </div>
+        </div>
+
+        <div style={{display:"flex",gap:4,background:T.surface,borderRadius:16,padding:4,border:`1px solid ${T.border}`,marginBottom:24,overflowX:"auto"}}>
+          {["overview","prescriptions","saved","reminders","family"].map(t=>(
+            <button key={t} onClick={()=>setTab(t)} style={{
+              padding:"8px 18px",borderRadius:12,fontSize:13,fontWeight:600,
+              background:tab===t?"#059669":"transparent",
+              color:tab===t?"#fff":T.textMuted,border:"none",cursor:"pointer",
+              whiteSpace:"nowrap",transition:"all 0.2s",textTransform:"capitalize"
+            }}>{t}</button>
+          ))}
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div key={tab} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:0.18}}>
+            {tab==="overview"&&(
+              <div>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:16,marginBottom:24}}>
+                  {stats.map((s,i)=>(
+                    <motion.div key={s.l} initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:i*0.07}}
+                      style={{background:T.surface,borderRadius:18,padding:20,border:`1px solid ${T.border}`,boxShadow:T.cardShadow}}>
+                      <div style={{width:44,height:44,borderRadius:12,background:`${s.c}15`,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:12}}>
+                        <s.Ic size={20} style={{color:s.c}}/>
+                      </div>
+                      <div style={{fontSize:32,fontWeight:900,color:T.text,letterSpacing:"-1px",lineHeight:1}}>{s.v}</div>
+                      <div style={{fontSize:12,color:T.textMuted,marginTop:4}}>{s.l}</div>
+                    </motion.div>
+                  ))}
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20}}>
+                  <div style={{background:T.surface,borderRadius:18,border:`1px solid ${T.border}`,padding:20}}>
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
+                      <h3 style={{fontSize:15,fontWeight:700,color:T.text,margin:0}}>Health Profile</h3>
+                      <button style={{fontSize:12,color:T.emerald,background:"none",border:"none",cursor:"pointer",fontWeight:600}}>Edit</button>
+                    </div>
+                    <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:16}}>
+                      <div style={{width:56,height:56,borderRadius:"50%",background:"linear-gradient(135deg,#0A2342,#1a4472)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:800,color:"#fff",flexShrink:0}}>A</div>
+                      <div>
+                        <div style={{fontSize:16,fontWeight:700,color:T.text}}>Arjun Sharma</div>
+                        <div style={{fontSize:13,color:T.textMuted}}>32 yrs · Male · O+</div>
+                        <div style={{fontSize:11,color:T.textMuted}}>ID: MF-2024-08932</div>
+                      </div>
+                    </div>
+                    <div style={{marginBottom:12}}>
+                      <div style={{fontSize:11,fontWeight:700,color:T.textMuted,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:6}}>Allergies</div>
+                      <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                        {["Penicillin","Sulfa drugs","Latex"].map(a=>(
+                          <span key={a} style={{padding:"3px 10px",borderRadius:100,fontSize:12,fontWeight:600,background:"#fee2e2",color:"#991b1b",border:"1px solid #fecaca"}}>{a}</span>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{fontSize:11,fontWeight:700,color:T.textMuted,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:6}}>Chronic Conditions</div>
+                      <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                        {["Type 2 Diabetes","Hypertension"].map(c=>(
+                          <span key={c} style={{padding:"3px 10px",borderRadius:100,fontSize:12,fontWeight:600,background:"#dbeafe",color:"#1e40af",border:"1px solid #bfdbfe"}}>{c}</span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{background:T.surface,borderRadius:18,border:`1px solid ${T.border}`,padding:20}}>
+                    <h3 style={{fontSize:15,fontWeight:700,color:T.text,margin:"0 0 16px"}}>Recent Alerts</h3>
+                    <div style={{display:"flex",flexDirection:"column",gap:10}}>
+                      {notifs.slice(0,4).map(n=>{
+                        const col={alert:"#d97706",price:"#059669",refill:"#6366F1",warn:"#dc2626",info:"#6b7280"}[n.type]||"#6b7280";
+                        return (
+                          <div key={n.id} style={{display:"flex",gap:10,padding:12,borderRadius:12,background:n.read?T.bg:"#dbeafe",border:`1px solid ${n.read?T.border:"#bfdbfe"}`}}>
+                            <div style={{width:32,height:32,borderRadius:10,background:`${col}15`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                              <Bell size={13} style={{color:col}}/>
+                            </div>
+                            <div style={{flex:1,minWidth:0}}>
+                              <div style={{fontSize:12,fontWeight:700,color:T.text}}>{n.title}</div>
+                              <div style={{fontSize:11,color:T.textMuted,lineHeight:1.4,marginTop:2}}>{n.msg}</div>
+                            </div>
+                            <div style={{fontSize:10,color:T.textMuted,flexShrink:0}}>{n.time}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            {tab==="prescriptions"&&(
+              <div>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
+                  <h2 style={{fontSize:18,fontWeight:700,color:T.text,margin:0}}>My Prescriptions</h2>
+                  <button onClick={()=>go("prescription-upload")} style={{display:"flex",alignItems:"center",gap:6,padding:"9px 18px",borderRadius:12,background:"linear-gradient(135deg,#059669,#047857)",color:"#fff",border:"none",cursor:"pointer",fontSize:13,fontWeight:700}}>
+                    <Upload size={13}/>Upload New
+                  </button>
+                </div>
+                {[{doc:"Dr. Suresh Pillai",date:"Nov 20, 2024",meds:["Metformin 500mg","Atorvastatin 10mg"],status:"active",due:"Dec 20, 2024",},
+                  {doc:"Dr. Anita Rao",date:"Oct 5, 2024",meds:["Amoxicillin 500mg"],status:"completed",due:null,}].map((p,i)=>(
+                  <div key={i} style={{background:T.surface,borderRadius:18,border:`1px solid ${T.border}`,padding:20,marginBottom:14}}>
+                    <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:14}}>
+                      <div style={{display:"flex",gap:12,alignItems:"center"}}>
+                        
+                        <div>
+                          <div style={{fontSize:15,fontWeight:700,color:T.text}}>{p.doc}</div>
+                          <div style={{fontSize:12,color:T.textMuted}}>Prescribed: {p.date}</div>
+                        </div>
+                      </div>
+                      <Badge type={p.status==="active"?"success":"neutral"}>{p.status}</Badge>
+                    </div>
+                    <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:10}}>
+                      {p.meds.map(m=><span key={m} style={{padding:"4px 12px",borderRadius:100,fontSize:12,background:T.bg,border:`1px solid ${T.border}`,color:T.textSecondary}}>{m}</span>)}
+                    </div>
+                    {p.due&&<div style={{display:"flex",alignItems:"center",gap:6,fontSize:12,color:"#d97706",background:"#fef9c3",padding:"6px 12px",borderRadius:8,border:"1px solid #fde68a"}}><Calendar size={12}/>Refill due: {p.due}</div>}
+                  </div>
+                ))}
+              </div>
+            )}
+            {tab==="saved"&&(
+              <div>
+                <h2 style={{fontSize:18,fontWeight:700,color:T.text,margin:"0 0 16px"}}>Saved Medicines</h2>
+                {savedMeds.length===0?(
+                  <div style={{textAlign:"center",padding:"60px 24px",background:T.surface,borderRadius:20,border:`1px solid ${T.border}`}}>
+                    
+                    <h3 style={{color:T.text,fontWeight:700}}>No saved medicines</h3>
+                    <p style={{color:T.textMuted,fontSize:14}}>Save medicines to track prices and availability</p>
+                    <button onClick={()=>go("search")} style={{marginTop:16,padding:"10px 24px",borderRadius:12,background:"linear-gradient(135deg,#059669,#047857)",color:"#fff",border:"none",cursor:"pointer",fontSize:14,fontWeight:700}}>Browse Medicines</button>
+                  </div>
+                ):(
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:18}}>
+                    {savedMeds.map(m=><MedCard key={m.id} m={m}/>)}
+                  </div>
+                )}
+              </div>
+            )}
+            {tab==="reminders"&&(
+              <div>
+                <h2 style={{fontSize:18,fontWeight:700,color:T.text,margin:"0 0 16px"}}>Refill & Stock Reminders</h2>
+                <div style={{display:"flex",flexDirection:"column",gap:12}}>
+                  {[{med:"Metformin 500mg",days:3,type:"refill",c:"#d97706"},{med:"Atorvastatin 10mg",days:12,type:"stock",c:"#059669"},{med:"Paracetamol 500mg",days:0,type:"price",c:"#dc2626"}].map((r,i)=>(
+                    <div key={i} style={{display:"flex",alignItems:"center",gap:14,padding:16,background:T.surface,borderRadius:16,border:`1px solid ${T.border}`}}>
+                      
+                      <div style={{width:36,height:36,borderRadius:10,background:`${r.c}15`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                        {r.type==="refill"?<Repeat size={16} style={{color:r.c}}/>:r.type==="stock"?<Bell size={16} style={{color:r.c}}/>:<TrendingDown size={16} style={{color:r.c}}/>}
+                      </div>
+                      <div style={{flex:1}}>
+                        <div style={{fontSize:14,fontWeight:700,color:T.text}}>{r.med}</div>
+                        <div style={{fontSize:12,color:T.textMuted}}>{r.type==="refill"?`Refill in ${r.days} days`:r.type==="stock"?"Stock alert active":"Price dropped!"}</div>
+                      </div>
+                      <button style={{padding:"6px",borderRadius:8,background:"none",border:"none",cursor:"pointer",color:T.textMuted}}><X size={14}/></button>
+                    </div>
+                  ))}
+                  <button style={{padding:16,borderRadius:16,border:`2px dashed ${T.border}`,background:"transparent",color:T.emerald,fontSize:13,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                    <Plus size={15}/>Add New Reminder
+                  </button>
+                </div>
+              </div>
+            )}
+            {tab==="family"&&(
+              <div>
+                <h2 style={{fontSize:18,fontWeight:700,color:T.text,margin:"0 0 16px"}}>Family Accounts</h2>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:16,marginBottom:16}}>
+                  {[{name:"Meena Sharma",rel:"Mother",age:62,conds:["Hypertension","Arthritis"],},{name:"Rohan Sharma",rel:"Son",age:8,conds:[],}].map(f=>(
+                    <div key={f.name} style={{background:T.surface,borderRadius:18,border:`1px solid ${T.border}`,padding:20}}>
+                      <div style={{display:"flex",gap:12,alignItems:"center",marginBottom:14}}>
+                        
+                        <div>
+                          <div style={{fontSize:15,fontWeight:700,color:T.text}}>{f.name}</div>
+                          <div style={{fontSize:12,color:T.textMuted}}>{f.rel} · {f.age} years</div>
+                        </div>
+                      </div>
+                      {f.conds.length>0&&<div style={{display:"flex",flexWrap:"wrap",gap:6}}>{f.conds.map(c=><span key={c} style={{padding:"3px 10px",borderRadius:100,fontSize:12,background:"#dbeafe",color:"#1e40af",border:"1px solid #bfdbfe"}}>{c}</span>)}</div>}
+                    </div>
+                  ))}
+                </div>
+                <button style={{width:"100%",padding:16,borderRadius:16,border:`2px dashed ${T.border}`,background:"transparent",color:T.emerald,fontSize:13,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                  <Plus size={15}/>Add Family Member
+                </button>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: LOGIN
+// ══════════════════════════════════════════════════════════════
+function LoginPage() {
+  const { go, setUser } = useApp();
+  const [email,setEmail]=useState(""); const [pw,setPw]=useState(""); const [show,setShow]=useState(false); const [loading,setLoading]=useState(false);
+  const login=async()=>{ setLoading(true); await new Promise(r=>setTimeout(r,800)); setUser({name:"Arjun",email}); setLoading(false); go("dashboard-patient"); };
+  return (
+    <div style={{minHeight:"100vh",display:"flex",background:"#F8FAF9"}}>
+      <div style={{display:"none",width:"50%",position:"relative",overflow:"hidden"}} className="show-desktop">
+        
+        <div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(10,35,66,0.93),rgba(5,150,105,0.7))"}}/>
+        <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:48}}>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div style={{width:36,height:36,borderRadius:10,background:"#059669",display:"flex",alignItems:"center",justifyContent:"center"}}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2L12 22M2 12L22 12" stroke="white" strokeWidth="3" strokeLinecap="round"/><circle cx="12" cy="12" r="9" stroke="white" strokeWidth="2"/></svg>
+            </div>
+            <span style={{fontSize:22,fontWeight:900,color:"#fff"}}>MedFind</span>
+          </div>
+          <div>
+            <h2 style={{fontSize:36,fontWeight:900,color:"#fff",margin:"0 0 12px",lineHeight:1.1}}>Your Health,<br/>Our Priority.</h2>
+            <p style={{fontSize:15,color:"rgba(255,255,255,0.6)",lineHeight:1.7,marginBottom:32}}>Real-time medicine availability, verified pharmacies, and AI-powered drug safety — all in one place.</p>
+            {[["Shield","DPDP-compliant secure platform"],["CheckCircle","10,000+ verified pharmacies"],["Zap","Real-time stock & price updates"]].map(([,t])=>(
+              <div key={t} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+                <CheckCircle size={15} style={{color:"#34d399",flexShrink:0}}/>
+                <span style={{fontSize:14,color:"rgba(255,255,255,0.75)"}}>{t}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{fontSize:12,color:"rgba(255,255,255,0.35)"}}>© 2024 MedFind Technologies Pvt. Ltd.</div>
+        </div>
+      </div>
+      <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
+        <motion.div initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} style={{width:"100%",maxWidth:420}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:36}}>
+            <div style={{width:34,height:34,borderRadius:10,background:"linear-gradient(135deg,#059669,#0A2342)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2L12 22M2 12L22 12" stroke="white" strokeWidth="3" strokeLinecap="round"/><circle cx="12" cy="12" r="9" stroke="white" strokeWidth="2"/></svg>
+            </div>
+            <span style={{fontSize:20,fontWeight:900,color:"#0A2342"}}>Med<span style={{color:"#059669"}}>Find</span></span>
+          </div>
+          <h1 style={{fontSize:28,fontWeight:900,color:"#0A2342",margin:"0 0 6px",letterSpacing:"-0.5px"}}>Welcome back</h1>
+          <p style={{fontSize:14,color:"#94a3ab",marginBottom:28}}>Sign in to your account</p>
+          <div style={{display:"flex",flexDirection:"column",gap:14}}>
+            <div>
+              <label style={{fontSize:13,fontWeight:600,color:"#4A5568",display:"block",marginBottom:6}}>Email address</label>
+              <div style={{position:"relative"}}>
+                <Mail size={15} style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:"#94a3ab"}}/>
+                <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"
+                  style={{width:"100%",padding:"12px 14px 12px 40px",borderRadius:12,border:"2px solid #e2e8e4",outline:"none",fontSize:14,color:"#0A2342",boxSizing:"border-box",fontFamily:"inherit"}}
+                  aria-label="Email"/>
+              </div>
+            </div>
+            <div>
+              <label style={{fontSize:13,fontWeight:600,color:"#4A5568",display:"block",marginBottom:6}}>Password</label>
+              <div style={{position:"relative"}}>
+                <Lock size={15} style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:"#94a3ab"}}/>
+                <input type={show?"text":"password"} value={pw} onChange={e=>setPw(e.target.value)} placeholder="••••••••"
+                  style={{width:"100%",padding:"12px 40px 12px 40px",borderRadius:12,border:"2px solid #e2e8e4",outline:"none",fontSize:14,color:"#0A2342",boxSizing:"border-box",fontFamily:"inherit"}}
+                  aria-label="Password"/>
+                <button type="button" onClick={()=>setShow(s=>!s)} style={{position:"absolute",right:14,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer"}} aria-label="Toggle password">
+                  {show?<EyeOff size={15} style={{color:"#94a3ab"}}/>:<Eye size={15} style={{color:"#94a3ab"}}/>}
+                </button>
+              </div>
+              <div style={{textAlign:"right",marginTop:4}}><button style={{fontSize:12,color:"#059669",background:"none",border:"none",cursor:"pointer",fontWeight:600}}>Forgot password?</button></div>
+            </div>
+            <button onClick={login} disabled={loading} style={{width:"100%",padding:14,borderRadius:12,background:"linear-gradient(135deg,#059669,#047857)",color:"#fff",border:"none",cursor:"pointer",fontSize:15,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+              {loading?<><Loader2 size={16} style={{animation:"spin 1s linear infinite"}}/>Signing in...</>:"Sign In"}
+            </button>
+            <div style={{display:"flex",alignItems:"center",gap:12}}><div style={{flex:1,height:1,background:"#e2e8e4"}}/><span style={{fontSize:12,color:"#94a3ab"}}>or continue with</span><div style={{flex:1,height:1,background:"#e2e8e4"}}/></div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+              {["Google","Apple"].map(p=>(
+                <button key={p} style={{padding:12,borderRadius:12,border:"1.5px solid #e2e8e4",background:"#fff",fontSize:13,fontWeight:600,color:"#0A2342",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+                  {p==="Google"?<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>:<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>}
+                  {p}
+                </button>
+              ))}
+            </div>
+            <p style={{textAlign:"center",fontSize:14,color:"#94a3ab"}}>Don't have an account?{" "}<button onClick={()=>go("register")} style={{color:"#059669",fontWeight:700,background:"none",border:"none",cursor:"pointer"}}>Sign up free</button></p>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: REGISTER
+// ══════════════════════════════════════════════════════════════
+function RegisterPage() {
+  const { go, setUser } = useApp();
+  const [step,setStep]=useState(1);
+  const [form,setForm]=useState({name:"",email:"",phone:"",pw:"",role:"patient",city:""});
+  const [loading,setLoading]=useState(false);
+  const upd=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const next=async()=>{ if(step<3){setStep(s=>s+1);return;} setLoading(true); await new Promise(r=>setTimeout(r,900)); setUser({name:form.name,email:form.email}); setLoading(false); go("dashboard-patient"); };
+
+  return (
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:24,background:"#F8FAF9"}}>
+      <motion.div initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} style={{width:"100%",maxWidth:480,background:"#fff",borderRadius:24,padding:40,boxShadow:"0 20px 60px rgba(10,35,66,0.08)",border:"1px solid #e8eee9"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:32}}>
+          <div style={{width:32,height:32,borderRadius:10,background:"linear-gradient(135deg,#059669,#0A2342)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2L12 22M2 12L22 12" stroke="white" strokeWidth="3" strokeLinecap="round"/><circle cx="12" cy="12" r="9" stroke="white" strokeWidth="2"/></svg>
+          </div>
+          <span style={{fontSize:18,fontWeight:900,color:"#0A2342"}}>Med<span style={{color:"#059669"}}>Find</span></span>
+        </div>
+        <div style={{display:"flex",gap:6,marginBottom:28}}>
+          {[1,2,3].map(s=><div key={s} style={{flex:1,height:4,borderRadius:4,background:s<=step?"#059669":"#e2e8e4",transition:"background 0.3s"}}/>)}
+        </div>
+        <h1 style={{fontSize:24,fontWeight:900,color:"#0A2342",margin:"0 0 4px"}}>{step===1?"Create account":step===2?"Your details":"Almost done!"}</h1>
+        <p style={{fontSize:13,color:"#94a3ab",marginBottom:24}}>Step {step} of 3</p>
+        <AnimatePresence mode="wait">
+          <motion.div key={step} initial={{opacity:0,x:16}} animate={{opacity:1,x:0}} exit={{opacity:0,x:-16}}>
+            {step===1&&(
+              <div style={{display:"flex",flexDirection:"column",gap:16}}>
+                <div>
+                  <label style={{fontSize:12,fontWeight:700,color:"#4A5568",marginBottom:6,display:"block"}}>I am a</label>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                    {[["patient","Patient","Find medicines"," Browse & buy"],["pharmacy","Pharmacy","List your store","Manage inventory"]].map(([r,title,sub])=>(
+                      <button key={r} onClick={()=>upd("role",r)} style={{padding:16,borderRadius:14,border:`2px solid ${form.role===r?"#059669":"#e2e8e4"}`,background:form.role===r?"#d1fae5":"#fff",cursor:"pointer",textAlign:"left",transition:"all 0.2s"}}>
+                        <div style={{width:32,height:32,borderRadius:8,background:form.role===r?"#059669":"#f3f4f6",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:8}}>
+                          {r==="patient"?<User size={14} style={{color:form.role===r?"#fff":"#94a3ab"}}/>:<Building2 size={14} style={{color:form.role===r?"#fff":"#94a3ab"}}/>}
+                        </div>
+                        <div style={{fontSize:14,fontWeight:700,color:"#0A2342"}}>{title}</div>
+                        <div style={{fontSize:11,color:"#94a3ab"}}>{sub}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div><label style={{fontSize:12,fontWeight:700,color:"#4A5568",marginBottom:6,display:"block"}}>Full Name</label>
+                  <input value={form.name} onChange={e=>upd("name",e.target.value)} placeholder="Arjun Sharma" style={{width:"100%",padding:"12px 14px",borderRadius:12,border:"2px solid #e2e8e4",outline:"none",fontSize:14,boxSizing:"border-box",fontFamily:"inherit"}} aria-label="Full name"/></div>
+                <div><label style={{fontSize:12,fontWeight:700,color:"#4A5568",marginBottom:6,display:"block"}}>Email</label>
+                  <input type="email" value={form.email} onChange={e=>upd("email",e.target.value)} placeholder="you@example.com" style={{width:"100%",padding:"12px 14px",borderRadius:12,border:"2px solid #e2e8e4",outline:"none",fontSize:14,boxSizing:"border-box",fontFamily:"inherit"}} aria-label="Email"/></div>
+              </div>
+            )}
+            {step===2&&(
+              <div style={{display:"flex",flexDirection:"column",gap:16}}>
+                <div><label style={{fontSize:12,fontWeight:700,color:"#4A5568",marginBottom:6,display:"block"}}>Phone</label>
+                  <div style={{display:"flex",gap:8}}>
+                    <span style={{padding:"12px 14px",borderRadius:12,border:"2px solid #e2e8e4",fontSize:14,background:"#f8faf9",color:"#4A5568"}}>+91</span>
+                    <input value={form.phone} onChange={e=>upd("phone",e.target.value)} placeholder="9876543210" style={{flex:1,padding:"12px 14px",borderRadius:12,border:"2px solid #e2e8e4",outline:"none",fontSize:14,fontFamily:"inherit"}} aria-label="Phone"/>
+                  </div>
+                </div>
+                <div><label style={{fontSize:12,fontWeight:700,color:"#4A5568",marginBottom:6,display:"block"}}>City</label>
+                  <input value={form.city} onChange={e=>upd("city",e.target.value)} placeholder="Bengaluru" style={{width:"100%",padding:"12px 14px",borderRadius:12,border:"2px solid #e2e8e4",outline:"none",fontSize:14,boxSizing:"border-box",fontFamily:"inherit"}} aria-label="City"/></div>
+                <div><label style={{fontSize:12,fontWeight:700,color:"#4A5568",marginBottom:6,display:"block"}}>Password</label>
+                  <input type="password" value={form.pw} onChange={e=>upd("pw",e.target.value)} placeholder="Min 8 characters" style={{width:"100%",padding:"12px 14px",borderRadius:12,border:"2px solid #e2e8e4",outline:"none",fontSize:14,boxSizing:"border-box",fontFamily:"inherit"}} aria-label="Password"/></div>
+              </div>
+            )}
+            {step===3&&(
+              <div>
+                <div style={{padding:20,background:"#d1fae5",borderRadius:16,border:"1px solid #a7f3d0",textAlign:"center",marginBottom:20}}>
+                  <div style={{width:56,height:56,borderRadius:"50%",background:"#059669",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,fontWeight:900,color:"#fff",margin:"0 auto 10px"}}>{form.name?.[0]||"U"}</div>
+                  <div style={{fontSize:16,fontWeight:700,color:"#065f46"}}>{form.name}</div>
+                  <div style={{fontSize:13,color:"#059669"}}>{form.email}</div>
+                  <div style={{fontSize:12,color:"#047857",marginTop:4,textTransform:"capitalize"}}>{form.role} account</div>
+                </div>
+                <label style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:12,cursor:"pointer"}}>
+                  <input type="checkbox" defaultChecked style={{marginTop:2,accentColor:"#059669"}}/>
+                  <span style={{fontSize:13,color:"#4A5568",lineHeight:1.5}}>I agree to the <button style={{color:"#059669",fontWeight:600,background:"none",border:"none",cursor:"pointer"}}>Terms of Service</button> and <button style={{color:"#059669",fontWeight:600,background:"none",border:"none",cursor:"pointer"}}>Privacy Policy</button></span>
+                </label>
+                <div style={{padding:12,background:"#dbeafe",borderRadius:12,border:"1px solid #bfdbfe",fontSize:12,color:"#1e40af",lineHeight:1.5}}>
+                  🔒 Your health data is protected under DPDP Act 2023. We never sell personal data.
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+        <div style={{display:"flex",gap:10,marginTop:24}}>
+          {step>1&&<button onClick={()=>setStep(s=>s-1)} style={{padding:"12px 20px",borderRadius:12,border:"2px solid #e2e8e4",background:"#fff",fontSize:14,fontWeight:600,cursor:"pointer",color:"#4A5568"}}>Back</button>}
+          <button onClick={next} disabled={loading} style={{flex:1,padding:14,borderRadius:12,background:"linear-gradient(135deg,#059669,#047857)",color:"#fff",border:"none",cursor:"pointer",fontSize:15,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+            {loading?<><Loader2 size={16} style={{animation:"spin 1s linear infinite"}}/>Creating...</>:step===3?"Create Account":"Continue →"}
+          </button>
+        </div>
+        {step===1&&<p style={{textAlign:"center",fontSize:13,color:"#94a3ab",marginTop:16}}>Already have an account?{" "}<button onClick={()=>go("login")} style={{color:"#059669",fontWeight:700,background:"none",border:"none",cursor:"pointer"}}>Sign in</button></p>}
+      </motion.div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: NOTIFICATIONS
+// ══════════════════════════════════════════════════════════════
+function NotificationsPage() {
+  const { T, notifs, markRead } = useApp();
+  const typeColor={alert:"#d97706",price:"#059669",refill:"#6366F1",warn:"#dc2626",info:"#6b7280"};
+  return (
+    <div style={{background:T.bg,minHeight:"100vh",paddingTop:64,paddingBottom:80}}>
+      <div style={{maxWidth:680,margin:"0 auto",padding:"24px"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:24}}>
+          <h1 style={{fontSize:24,fontWeight:900,color:T.text,margin:0,letterSpacing:"-0.5px"}}>Notifications</h1>
+          <button onClick={markRead} style={{fontSize:13,fontWeight:600,color:T.emerald,background:"none",border:"none",cursor:"pointer"}}>Mark all read</button>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:10}}>
+          {notifs.map((n,i)=>{
+            const col=typeColor[n.type]||"#6b7280";
+            return (
+              <motion.div key={n.id} initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:i*0.05}}
+                style={{display:"flex",gap:14,padding:16,borderRadius:16,border:`1px solid ${n.read?T.border:"#bfdbfe"}`,background:n.read?T.surface:"#eff6ff",transition:"all 0.2s"}}>
+                <div style={{width:44,height:44,borderRadius:12,background:`${col}15`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                  <Bell size={18} style={{color:col}}/>
+                </div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:8}}>
+                    <div style={{fontSize:14,fontWeight:700,color:T.text}}>{n.title}</div>
+                    {!n.read&&<div style={{width:8,height:8,borderRadius:"50%",background:"#059669",flexShrink:0,marginTop:4}}/>}
+                  </div>
+                  <p style={{fontSize:13,color:T.textSecondary,lineHeight:1.5,margin:"4px 0 6px"}}>{n.msg}</p>
+                  <div style={{fontSize:11,color:T.textMuted}}>{n.time}</div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: EMERGENCY
+// ══════════════════════════════════════════════════════════════
+function EmergencyPage() {
+  const { T, go, detectLocation, location } = useApp();
+  const [sel, setSel] = useState(null);
+  const eMeds = MEDICINES_DATA.map(m => ({...m, ph: PHARMACIES_DATA.find(p=>p.medicines.includes(m.id)&&p.open)||null}));
+
+  return (
+    <div style={{background:T.bg,minHeight:"100vh",paddingTop:64,paddingBottom:80}}>
+      <div style={{maxWidth:1100,margin:"0 auto",padding:"24px"}}>
+        <div style={{position:"relative",height:160,borderRadius:24,overflow:"hidden",marginBottom:24}}>
+          
+          <div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(220,38,38,0.9),rgba(10,35,66,0.9))"}}/>
+          <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",justifyContent:"center",padding:"0 32px"}}>
+            <div style={{display:"inline-flex",alignItems:"center",gap:6,padding:"4px 12px",borderRadius:100,background:"rgba(255,255,255,0.15)",marginBottom:10,width:"fit-content"}}>
+              <span style={{width:8,height:8,borderRadius:"50%",background:"#fca5a5",animation:"pulse 1.5s infinite"}}/>
+              <span style={{fontSize:12,fontWeight:700,color:"#fff"}}>Emergency Finder — Live</span>
+            </div>
+            <h1 style={{fontSize:28,fontWeight:900,color:"#fff",margin:"0 0 6px"}}>Emergency Medicine Finder</h1>
+            <p style={{fontSize:14,color:"rgba(255,255,255,0.7)",margin:0}}>Find critical medicines at 24/7 pharmacies near you right now</p>
+          </div>
+        </div>
+
+        <div style={{marginBottom:20}}>
+          <SearchBar placeholder="Search for emergency medicine..."/>
+        </div>
+
+        <div style={{display:"grid",gridTemplateColumns:"300px 1fr",gap:20}}>
+          <div>
+            <div style={{fontSize:11,fontWeight:700,color:T.textMuted,textTransform:"uppercase",letterSpacing:"0.05em",marginBottom:12}}>Available Now (24/7)</div>
+            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              {eMeds.filter(m=>m.ph).map(m=>(
+                <button key={m.id} onClick={()=>setSel(m)} style={{
+                  display:"flex",alignItems:"center",gap:12,padding:12,borderRadius:14,
+                  border:`2px solid ${sel?.id===m.id?"#059669":T.border}`,
+                  background:sel?.id===m.id?"#d1fae5":T.surface,cursor:"pointer",textAlign:"left",transition:"all 0.2s"
+                }}>
+                  
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:13,fontWeight:700,color:T.text,lineHeight:1.3}}>{m.name}</div>
+                    <div style={{fontSize:11,color:T.textMuted,marginTop:2}}>{m.ph?.name}</div>
+                    <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4}}>
+                      <span style={{width:6,height:6,borderRadius:"50%",background:"#059669",display:"inline-block"}}/>
+                      <span style={{fontSize:11,fontWeight:600,color:"#059669"}}>{m.ph?.distance} km · 24/7</span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <InteractiveMap height="260px"/>
+            {sel&&(
+              <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
+                style={{marginTop:16,background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,overflow:"hidden"}}>
+                <div style={{display:"flex",gap:16,padding:20}}>
+                  
+                  <div style={{flex:1}}>
+                    <h3 style={{fontSize:17,fontWeight:800,color:T.text,margin:"0 0 4px"}}>{sel.name}</h3>
+                    <p style={{fontSize:13,color:T.textMuted,margin:"0 0 10px"}}>{sel.brand} · {sel.generic}</p>
+                    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                      {sel.rx&&<Badge type="warning"><Lock size={10}/>Rx Required</Badge>}
+                      <Badge type="success"><CheckCircle size={10}/>In Stock</Badge>
+                      <Badge type="emerald">₹{sel.price}</Badge>
+                    </div>
+                  </div>
+                </div>
+                {sel.ph&&(
+                  <div style={{margin:"0 20px 20px",padding:16,background:"#d1fae5",borderRadius:14,border:"1px solid #a7f3d0"}}>
+                    <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
+                      
+                      <div style={{flex:1}}>
+                        <div style={{fontSize:15,fontWeight:700,color:"#065f46"}}>{sel.ph.name}</div>
+                        <div style={{fontSize:12,color:"#059669"}}>{sel.ph.address}</div>
+                      </div>
+                      <Badge type="success">Open 24/7</Badge>
+                    </div>
+                    <div style={{display:"flex",gap:10}}>
+                      <button style={{flex:1,padding:10,borderRadius:10,background:"#fff",border:"1px solid #a7f3d0",color:"#065f46",fontSize:13,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                        <Phone size={13}/>Call
+                      </button>
+                      <button style={{flex:1,padding:10,borderRadius:10,background:"#059669",border:"none",color:"#fff",fontSize:13,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+                        <Navigation size={13}/>Directions
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: DRUG INTERACTION CHECKER
+// ══════════════════════════════════════════════════════════════
+function InteractionPage() {
+  const { T, go } = useApp();
+  const [drugs,setDrugs]=useState(["",""]);
+  const [result,setResult]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const DB={"Ibuprofen+Aspirin":{level:"high",msg:"Combining two NSAIDs significantly increases GI bleeding risk and reduces efficacy of both drugs. This is a clinically significant interaction.",rec:"Avoid combination. Use only one NSAID. Consider Paracetamol for pain relief if on Aspirin therapy."},"Paracetamol+Warfarin":{level:"moderate",msg:"Regular paracetamol use can enhance anticoagulant effect of Warfarin, increasing bleeding risk. Monitor INR closely.",rec:"Use lowest effective dose of paracetamol. Monitor INR frequently if combination necessary."},"Metformin+Alcohol":{level:"high",msg:"Alcohol combined with Metformin significantly increases risk of lactic acidosis, which can be fatal.",rec:"Avoid alcohol completely while on Metformin therapy."},"Azithromycin+Warfarin":{level:"moderate",msg:"Azithromycin may increase Warfarin effect by inhibiting its metabolism, increasing bleeding risk.",rec:"Monitor INR closely during and after antibiotic course. Adjust Warfarin dose as needed."}};
+
+  const check=async()=>{ setLoading(true); await new Promise(r=>setTimeout(r,900));
+    const k1=`${drugs[0]}+${drugs[1]}`; const k2=`${drugs[1]}+${drugs[0]}`;
+    setResult(DB[k1]||DB[k2]||{level:"none",msg:"No significant interaction found between these medicines in our database.",rec:"Always consult your pharmacist or physician for personalised advice, especially for long-term use."});
+    setLoading(false);
+  };
+
+  return (
+    <div style={{background:T.bg,minHeight:"100vh",paddingTop:64,paddingBottom:80}}>
+      <div style={{maxWidth:720,margin:"0 auto",padding:"24px"}}>
+        <div style={{position:"relative",height:140,borderRadius:20,overflow:"hidden",marginBottom:24}}>
+          
+          <div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(217,119,6,0.92),rgba(10,35,66,0.92))"}}/>
+          <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",justifyContent:"center",padding:"0 28px"}}>
+            <Badge type="neutral"><AlertTriangle size={10}/>AI-Powered Safety Tool</Badge>
+            <h1 style={{fontSize:26,fontWeight:900,color:"#fff",margin:"8px 0 0",letterSpacing:"-0.5px"}}>Drug Interaction Checker</h1>
+          </div>
+        </div>
+        <p style={{fontSize:14,color:T.textMuted,marginBottom:24}}>Enter two or more medicines to check for potential interactions from our clinical database of 50,000+ interactions.</p>
+        <div style={{background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,padding:24,marginBottom:20}}>
+          <div style={{display:"flex",flexDirection:"column",gap:12,marginBottom:16}}>
+            {drugs.map((d,i)=>(
+              <div key={i} style={{display:"flex",gap:10}}>
+                <div style={{position:"relative",flex:1}}>
+                  <Pill size={15} style={{position:"absolute",left:14,top:"50%",transform:"translateY(-50%)",color:"#94a3ab"}}/>
+                  <input value={d} onChange={e=>setDrugs(ds=>ds.map((x,idx)=>idx===i?e.target.value:x))}
+                    placeholder={`Medicine ${i+1} (e.g., Ibuprofen)`} list={`sug-${i}`}
+                    style={{width:"100%",padding:"12px 14px 12px 40px",borderRadius:12,border:"2px solid #e2e8e4",outline:"none",fontSize:14,boxSizing:"border-box",fontFamily:"inherit"}}
+                    aria-label={`Medicine ${i+1}`}/>
+                  <datalist id={`sug-${i}`}>{MEDICINES_DATA.map(m=><option key={m.id} value={m.name.split(" ")[0]}/>)}</datalist>
+                </div>
+                {drugs.length>2&&<button onClick={()=>setDrugs(ds=>ds.filter((_,idx)=>idx!==i))} style={{width:42,height:42,borderRadius:12,border:"2px solid #fecaca",background:"#fee2e2",color:"#dc2626",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><X size={15}/></button>}
+              </div>
+            ))}
+          </div>
+          <div style={{display:"flex",gap:10}}>
+            {drugs.length<5&&<button onClick={()=>setDrugs(ds=>[...ds,""])} style={{display:"flex",alignItems:"center",gap:6,padding:"10px 18px",borderRadius:12,border:`1px solid ${T.border}`,background:T.bg,color:T.textSecondary,fontSize:13,fontWeight:600,cursor:"pointer"}}>
+              <Plus size={14}/>Add Medicine
+            </button>}
+            <button onClick={check} disabled={loading||drugs.some(d=>!d.trim())} style={{flex:1,padding:12,borderRadius:12,background:loading||drugs.some(d=>!d.trim())?"#e5e7eb":"linear-gradient(135deg,#059669,#047857)",color:loading||drugs.some(d=>!d.trim())?"#9ca3af":"#fff",border:"none",cursor:loading||drugs.some(d=>!d.trim())?"not-allowed":"pointer",fontSize:14,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+              {loading?<><Loader2 size={15} style={{animation:"spin 1s linear infinite"}}/>Analysing...</>:"Check Interactions"}
+            </button>
+          </div>
+        </div>
+        <AnimatePresence>
+          {result&&(
+            <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} exit={{opacity:0}}
+              style={{borderRadius:20,border:"1px solid",padding:24,marginBottom:20,
+                borderColor:result.level==="high"?"#fecaca":result.level==="moderate"?"#fde68a":"#a7f3d0",
+                background:result.level==="high"?"#fef2f2":result.level==="moderate"?"#fefce8":"#f0fdf4"}}>
+              <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
+                {result.level==="high"?<XCircle size={24} style={{color:"#dc2626"}}/>:result.level==="moderate"?<AlertTriangle size={24} style={{color:"#d97706"}}/>:<CheckCircle size={24} style={{color:"#059669"}}/>}
+                <div>
+                  <div style={{fontSize:16,fontWeight:800,color:result.level==="high"?"#991b1b":result.level==="moderate"?"#92400e":"#065f46"}}>
+                    {result.level==="high"?"⚠️ High Risk Interaction Detected":result.level==="moderate"?"⚠️ Moderate Interaction Found":"✅ No Significant Interaction"}
+                  </div>
+                  <div style={{fontSize:12,color:result.level==="high"?"#dc2626":result.level==="moderate"?"#d97706":"#059669"}}>{drugs.filter(Boolean).join(" + ")}</div>
+                </div>
+              </div>
+              <p style={{fontSize:14,lineHeight:1.7,margin:"0 0 14px",color:result.level==="high"?"#7f1d1d":result.level==="moderate"?"#78350f":"#14532d"}}>{result.msg}</p>
+              <div style={{padding:14,borderRadius:12,fontSize:13,fontWeight:600,background:result.level==="high"?"#fee2e2":result.level==="moderate"?"#fef9c3":"#d1fae5",color:result.level==="high"?"#991b1b":result.level==="moderate"?"#854d0e":"#065f46"}}>
+                💊 {result.rec}
+              </div>
+              <div style={{marginTop:12,fontSize:11,color:"#94a3ab",lineHeight:1.6}}>⚕️ For informational purposes only. Always consult your physician or pharmacist before making medication changes.</div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div style={{background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,padding:20}}>
+          <h3 style={{fontSize:15,fontWeight:700,color:T.text,margin:"0 0 14px"}}>Common High-Risk Combinations</h3>
+          {[{c:"Ibuprofen + Aspirin",r:"GI Bleeding",},{c:"Warfarin + NSAIDs",r:"Hemorrhage",},{c:"Metformin + Alcohol",r:"Lactic Acidosis",},{c:"MAOIs + SSRIs",r:"Serotonin Syndrome",}].map(({c,r,img})=>(
+            <div key={c} style={{display:"flex",alignItems:"center",gap:12,padding:12,background:T.bg,borderRadius:12,marginBottom:8}}>
+              
+              <span style={{fontSize:13,color:T.textSecondary,flex:1}}>{c}</span>
+              <Badge type="danger">{r}</Badge>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: PRESCRIPTION UPLOAD
+// ══════════════════════════════════════════════════════════════
+function PrescriptionUploadPage() {
+  const { T, go } = useApp();
+  const [state,setState]=useState("idle");
+  const [drag,setDrag]=useState(false);
+  const [file,setFile]=useState(null);
+  const [ocr,setOcr]=useState(null);
+  const fileRef=useRef(null);
+
+  const upload=async f=>{ if(!f) return; setFile(f); setState("processing");
+    await new Promise(r=>setTimeout(r,2000));
+    setOcr({doc:"Dr. Suresh Pillai, MD",date:"Nov 20, 2024",hospital:"Manipal Hospital, Bengaluru",
+      meds:[{n:"Metformin 500mg",d:"1-0-1 (with meals)",dur:"90 days",q:180},
+            {n:"Atorvastatin 10mg",d:"0-0-1 (at bedtime)",dur:"90 days",q:90},
+            {n:"Aspirin 75mg",d:"1-0-0 (after breakfast)",dur:"90 days",q:90}]});
+    setState("done");
+  };
+
+  return (
+    <div style={{background:T.bg,minHeight:"100vh",paddingTop:64,paddingBottom:80}}>
+      <div style={{maxWidth:680,margin:"0 auto",padding:"24px"}}>
+        <div style={{position:"relative",height:140,borderRadius:20,overflow:"hidden",marginBottom:24}}>
+          
+          <div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(10,35,66,0.9),rgba(99,102,241,0.8))"}}/>
+          <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",justifyContent:"center",padding:"0 28px"}}>
+            <h1 style={{fontSize:26,fontWeight:900,color:"#fff",margin:"0 0 6px",letterSpacing:"-0.5px"}}>Upload Prescription</h1>
+            <p style={{fontSize:13,color:"rgba(255,255,255,0.7)",margin:0}}>AI reads your prescription and finds all medicines instantly</p>
+          </div>
+        </div>
+
+        {state==="idle"&&(
+          <div>
+            <div onDragOver={e=>{e.preventDefault();setDrag(true);}} onDragLeave={()=>setDrag(false)}
+              onDrop={e=>{e.preventDefault();setDrag(false);const f=e.dataTransfer.files[0];if(f)upload(f);}}
+              onClick={()=>fileRef.current?.click()} tabIndex={0} role="button" aria-label="Upload prescription"
+              onKeyDown={e=>e.key==="Enter"&&fileRef.current?.click()}
+              style={{border:`2px dashed ${drag?"#059669":"#e2e8e4"}`,borderRadius:20,padding:"48px 24px",textAlign:"center",cursor:"pointer",background:drag?"#d1fae5":"#fff",transition:"all 0.2s",marginBottom:20}}>
+              <div style={{width:64,height:64,borderRadius:16,background:"#d1fae5",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px"}}>
+                <Upload size={28} style={{color:"#059669"}}/>
+              </div>
+              <h3 style={{fontSize:17,fontWeight:700,color:"#0A2342",marginBottom:6}}>Drop your prescription here</h3>
+              <p style={{fontSize:13,color:"#94a3ab",marginBottom:4}}>or click to browse files</p>
+              <span style={{fontSize:12,color:"#94a3ab"}}>JPG, PNG, PDF · Max 10MB</span>
+              <input ref={fileRef} type="file" accept="image/*,.pdf" style={{display:"none"}} onChange={e=>upload(e.target.files[0])} aria-hidden="true"/>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:16}}>
+              {[{Ic:Camera,c:"#2563eb",bg:"#dbeafe",t:"Take Photo",d:"Scan with camera"},{Ic:FileText,c:"#d97706",bg:"#fef9c3",t:"From Gallery",d:"Choose existing photo"}].map(({img,Ic,c,bg,t,d})=>(
+                <button key={t} onClick={()=>upload({name:"scan.jpg"})} style={{borderRadius:16,border:`1px solid ${T.border}`,overflow:"hidden",cursor:"pointer",background:T.surface,textAlign:"left"}}>
+                  
+                  <div style={{padding:"10px 12px",display:"flex",alignItems:"center",gap:10}}>
+                    <div style={{width:32,height:32,borderRadius:8,background:bg,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Ic size={15} style={{color:c}}/></div>
+                    <div><div style={{fontSize:13,fontWeight:700,color:T.text}}>{t}</div><div style={{fontSize:11,color:T.textMuted}}>{d}</div></div>
+                  </div>
+                </button>
+              ))}
+            </div>
+            <div style={{display:"flex",gap:10,padding:14,background:"#dbeafe",borderRadius:14,border:"1px solid #bfdbfe"}}>
+              <Shield size={15} style={{color:"#2563eb",flexShrink:0,marginTop:2}}/>
+              <p style={{fontSize:12,color:"#1e40af",lineHeight:1.6,margin:0}}>Your prescription is encrypted (AES-256) and stored securely per DPDP Act 2023. It is never shared with third parties without your consent.</p>
+            </div>
+          </div>
+        )}
+
+        {state==="processing"&&(
+          <motion.div initial={{opacity:0}} animate={{opacity:1}}
+            style={{textAlign:"center",padding:"60px 24px",background:T.surface,borderRadius:20,border:`1px solid ${T.border}`}}>
+            <div style={{ width:80, height:80, borderRadius:20, margin:"0 auto 20px",
+        background:"linear-gradient(135deg,#d1fae5,#a7f3d0)",
+        display:"flex", alignItems:"center", justifyContent:"center" }}>
+        <Loader2 size={36} style={{ color:"#059669", animation:"spin 1s linear infinite" }} />
+      </div>
+            <h3 style={{fontSize:18,fontWeight:700,color:T.text,marginBottom:8}}>Reading your prescription...</h3>
+            <p style={{fontSize:14,color:T.textMuted}}>AI is extracting medicine details from "{file?.name}"</p>
+            <div style={{display:"flex",gap:8,justifyContent:"center",marginTop:20}}>
+              {["Uploading","Extracting text","Identifying medicines"].map((s,i)=>(
+                <div key={s} style={{display:"flex",alignItems:"center",gap:5}}>
+                  <div style={{width:6,height:6,borderRadius:"50%",background:"#059669",animation:`bounce 1.2s infinite`,animationDelay:`${i*0.2}s`}}/>
+                  <span style={{fontSize:11,color:T.textMuted}}>{s}</span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {state==="done"&&ocr&&(
+          <motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}>
+            <div style={{display:"flex",alignItems:"center",gap:12,padding:16,background:"#d1fae5",borderRadius:16,border:"1px solid #a7f3d0",marginBottom:20}}>
+              <CheckCircle size={22} style={{color:"#059669",flexShrink:0}}/>
+              <div><div style={{fontSize:15,fontWeight:700,color:"#065f46"}}>Prescription read successfully!</div><div style={{fontSize:12,color:"#059669"}}>{ocr.meds.length} medicines extracted</div></div>
+            </div>
+            <div style={{background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,padding:24,marginBottom:16}}>
+              <h3 style={{fontSize:16,fontWeight:700,color:T.text,margin:"0 0 16px"}}>Prescription Details</h3>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:20}}>
+                {[{l:"Doctor",v:ocr.doc},{l:"Date",v:ocr.date},{l:"Hospital",v:ocr.hospital,span:true}].map(({l,v,span})=>(
+                  <div key={l} style={{background:T.bg,borderRadius:12,padding:12,gridColumn:span?"1 / -1":"auto"}}>
+                    <div style={{fontSize:11,color:T.textMuted,marginBottom:2}}>{l}</div>
+                    <div style={{fontSize:13,fontWeight:700,color:T.text}}>{v}</div>
+                  </div>
+                ))}
+              </div>
+              <h4 style={{fontSize:14,fontWeight:700,color:T.text,margin:"0 0 12px"}}>Prescribed Medicines</h4>
+              <div style={{display:"flex",flexDirection:"column",gap:10}}>
+                {ocr.meds.map((m,i)=>(
+                  <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:14,background:T.bg,borderRadius:14}}>
+                    
+                    <div style={{flex:1}}>
+                      <div style={{fontSize:14,fontWeight:700,color:T.text}}>{m.n}</div>
+                      <div style={{fontSize:12,color:T.textMuted}}>{m.d}</div>
+                      <div style={{fontSize:11,color:T.textMuted}}>{m.dur} · {m.q} units</div>
+                    </div>
+                    <button onClick={()=>go("search",{query:m.n})} style={{padding:"6px 12px",borderRadius:10,background:"#059669",color:"#fff",border:"none",cursor:"pointer",fontSize:12,fontWeight:700}}>Find</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div style={{display:"flex",gap:10}}>
+              <button onClick={()=>{setState("idle");setFile(null);setOcr(null);}} style={{flex:1,padding:13,borderRadius:12,border:`2px solid ${T.border}`,background:"transparent",color:T.textSecondary,fontSize:14,fontWeight:600,cursor:"pointer"}}>Upload Another</button>
+              <button onClick={()=>go("search",{query:ocr.meds[0].n})} style={{flex:1,padding:13,borderRadius:12,background:"linear-gradient(135deg,#059669,#047857)",color:"#fff",border:"none",cursor:"pointer",fontSize:14,fontWeight:700}}>Find All Medicines</button>
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: PROFILE
+// ══════════════════════════════════════════════════════════════
+function ProfilePage() {
+  const { T, go, user, setUser } = useApp();
+  return (
+    <div style={{background:T.bg,minHeight:"100vh",paddingTop:64,paddingBottom:80}}>
+      <div style={{maxWidth:580,margin:"0 auto",padding:"24px"}}>
+        <div style={{position:"relative",height:120,borderRadius:20,overflow:"hidden",marginBottom:0}}>
+          
+          <div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(10,35,66,0.85),rgba(5,150,105,0.6))"}}/>
+        </div>
+        <div style={{background:T.surface,borderRadius:20,border:`1px solid ${T.border}`,padding:20,marginTop:-32,marginBottom:20,position:"relative",zIndex:10,boxShadow:T.cardShadow}}>
+          <div style={{display:"flex",alignItems:"center",gap:16}}>
+            <div style={{width:72,height:72,borderRadius:"50%",background:"linear-gradient(135deg,#0A2342,#1a4472)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:26,fontWeight:900,color:"#fff",flexShrink:0,border:"4px solid #fff"}}>
+              {user?.name?.[0]||"U"}
+            </div>
+            <div>
+              <h2 style={{fontSize:20,fontWeight:800,color:T.text,margin:"0 0 3px"}}>{user?.name||"Guest User"}</h2>
+              <p style={{fontSize:13,color:T.textMuted,margin:"0 0 8px"}}>{user?.email||"Not signed in"}</p>
+              <Badge type="success"><Shield size={10}/>Verified Patient</Badge>
+            </div>
+          </div>
+        </div>
+        {[{t:"Account",items:[{Ic:User,l:"Personal Information"},{Ic:Bell,l:"Notifications",fn:()=>go("notifications")},{Ic:Lock,l:"Privacy & Security"},{Ic:Moon,l:"Dark Mode"}]},
+          {t:"Healthcare",items:[{Ic:Heart,l:"Saved Medicines",fn:()=>go("saved")},{Ic:FileText,l:"Prescriptions",fn:()=>go("dashboard-patient")},{Ic:Users,l:"Family Accounts",fn:()=>go("dashboard-patient")},{Ic:AlertTriangle,l:"Allergies & Conditions"}]},
+          {t:"More",items:[{Ic:Shield,l:"Privacy Policy"},{Ic:FileText,l:"Terms of Service"},{Ic:Info,l:"About MedFind v2.0"}]},
+        ].map(({t,items})=>(
+          <div key={t} style={{background:T.surface,borderRadius:16,border:`1px solid ${T.border}`,padding:"8px",marginBottom:12}}>
+            <div style={{fontSize:11,fontWeight:700,color:T.textMuted,textTransform:"uppercase",letterSpacing:"0.06em",padding:"8px 12px"}}>{t}</div>
+            {items.map(({Ic,l,fn})=>(
+              <button key={l} onClick={fn} style={{width:"100%",display:"flex",alignItems:"center",gap:12,padding:"12px",borderRadius:12,background:"transparent",border:"none",cursor:"pointer",textAlign:"left",transition:"background 0.15s"}}
+                onMouseEnter={e=>e.currentTarget.style.background=T.surfaceHover}
+                onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                <Ic size={17} style={{color:T.textMuted,flexShrink:0}}/>
+                <span style={{flex:1,fontSize:14,color:T.textSecondary,fontWeight:500}}>{l}</span>
+                <ChevronRight size={15} style={{color:T.border}}/>
+              </button>
+            ))}
+          </div>
+        ))}
+        <button onClick={()=>{setUser(null);go("home");}} style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:14,borderRadius:16,border:"1.5px solid #fecaca",background:"#fee2e2",color:"#dc2626",cursor:"pointer",fontSize:14,fontWeight:700}}>
+          <LogOut size={16}/>Sign Out
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// PAGE: SAVED MEDICINES
+// ══════════════════════════════════════════════════════════════
+function SavedPage() {
+  const { T, saved, go } = useApp();
+  const meds = MEDICINES_DATA.filter(m => saved.includes(m.id));
+  return (
+    <div style={{background:T.bg,minHeight:"100vh",paddingTop:64,paddingBottom:80}}>
+      <div style={{maxWidth:1100,margin:"0 auto",padding:"24px"}}>
+        <h1 style={{fontSize:26,fontWeight:900,color:T.text,margin:"0 0 24px",letterSpacing:"-0.5px"}}>Saved Medicines</h1>
+        {meds.length===0?(
+          <div style={{textAlign:"center",padding:"80px 24px",background:T.surface,borderRadius:24,border:`1px solid ${T.border}`}}>
+            
+            <h3 style={{fontSize:20,fontWeight:700,color:T.text,marginBottom:8}}>No saved medicines yet</h3>
+            <p style={{fontSize:14,color:T.textMuted,marginBottom:20}}>Save medicines to track their availability and get price drop alerts.</p>
+            <button onClick={()=>go("search")} style={{padding:"12px 28px",borderRadius:12,background:"linear-gradient(135deg,#059669,#047857)",color:"#fff",border:"none",cursor:"pointer",fontSize:15,fontWeight:700}}>Browse Medicines</button>
+          </div>
+        ):(
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(210px,1fr))",gap:20}}>
+            {meds.map(m=><MedCard key={m.id} m={m}/>)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════
+// ROUTER + GLOBAL STYLES + APP ROOT
+// ══════════════════════════════════════════════════════════════
+const PAGES = {
+  home: HomePage, search: SearchPage,
+  medicine: MedicinePage, pharmacy: PharmacyPage,
+  "dashboard-patient": PatientDashboard,
+  login: LoginPage, register: RegisterPage,
+  notifications: NotificationsPage, saved: SavedPage,
+  profile: ProfilePage, emergency: EmergencyPage,
+  interaction: InteractionPage,
+  "prescription-upload": PrescriptionUploadPage,
+};
+
+function AppContent() {
+  const { page, T, dark } = useApp();
+  const Page = PAGES[page] || HomePage;
+  const hideNav = ["login","register"].includes(page);
+
+  return (
+    <div style={{ background:T.bg, minHeight:"100vh", color:T.text }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;0,9..40,900;1,9..40,400&display=swap');
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background: ${T.bg}; color: ${T.text}; -webkit-font-smoothing: antialiased; }
+        :focus-visible { outline: 2px solid #059669; outline-offset: 2px; border-radius: 4px; }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+        @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+        @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+        @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+        .hidden-mobile { display: flex !important; }
+        .show-mobile { display: none !important; }
+        .show-desktop { display: block !important; }
+        @media (max-width: 768px) {
+          .hidden-mobile { display: none !important; }
+          .show-mobile { display: flex !important; }
+          .show-desktop { display: none !important; }
+        }
+        input, button, select, textarea { font-family: inherit; }
+        img { display: block; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: ${T.border}; border-radius: 3px; }
+      `}</style>
+
+      {!hideNav && <Navbar />}
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={page}
+          initial={{ opacity:0 }}
+          animate={{ opacity:1 }}
+          exit={{ opacity:0 }}
+          transition={{ duration:0.15 }}
+        >
+          <Page />
+        </motion.div>
+      </AnimatePresence>
+
+      {!hideNav && <Footer />}
+      {!hideNav && <BottomNav />}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <AppContent />
+    </AppProvider>
+  );
+}
